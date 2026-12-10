@@ -105,6 +105,9 @@ export async function fetchTokenPrices(addresses: string[]): Promise<Record<stri
 export interface Holding {
   address: string;
   amount: number;
+  /** exact balance in the token's smallest unit */
+  amountRaw: string;
+  decimals: number;
   priceUsd: number | null;
   valueUsd: number | null;
   reserveUsd: number | null;
@@ -144,12 +147,15 @@ export async function fetchHoldings(wallet: string, minUsd = 1): Promise<Holding
       const valueUsd = b.value_usd == null ? null : Number(b.value_usd);
       if (prev) {
         prev.amount += amount;
+        prev.amountRaw = (BigInt(prev.amountRaw) + BigInt(b.balance_raw)).toString();
         prev.valueUsd = prev.valueUsd == null || valueUsd == null ? null : prev.valueUsd + valueUsd;
         continue;
       }
       out.push({
         address,
         amount,
+        amountRaw: b.balance_raw,
+        decimals: b.decimals,
         priceUsd: b.price_usd == null ? null : Number(b.price_usd),
         valueUsd,
         reserveUsd: b.total_reserve_in_usd == null ? null : Number(b.total_reserve_in_usd),

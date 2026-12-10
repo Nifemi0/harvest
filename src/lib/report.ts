@@ -69,7 +69,8 @@ export async function buildReport(wallet: string, year: number): Promise<Report>
     holdings = openTokens.map((address) => {
       const amount = open.get(address)!.reduce((s, l) => s + l.amount, 0);
       const p = prices[address];
-      return { address, amount, priceUsd: p.priceUsd, valueUsd: p.priceUsd == null ? null : amount * p.priceUsd, reserveUsd: p.reserveUsd };
+      const decimals = 6; // sample tokens are made up; sells are disabled on sample data
+      return { address, amount, amountRaw: Math.floor(amount * 10 ** decimals).toString(), decimals, priceUsd: p.priceUsd, valueUsd: p.priceUsd == null ? null : amount * p.priceUsd, reserveUsd: p.reserveUsd };
     });
   }
 
@@ -92,6 +93,8 @@ export async function buildReport(wallet: string, year: number): Promise<Report>
     positions.push({
       token: h.address,
       amount: h.amount,
+      amountRaw: h.amountRaw,
+      decimals: h.decimals,
       costUsd,
       priceUsd: h.priceUsd,
       valueUsd: h.valueUsd,

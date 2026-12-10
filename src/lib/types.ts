@@ -60,6 +60,8 @@ export interface Disposal {
 export interface OpenPosition {
   token: string;
   amount: number;
+  amountRaw: string;
+  decimals: number;
   costUsd: number;
   priceUsd: number | null;
   valueUsd: number | null;

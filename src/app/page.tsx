@@ -1,8 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
+import { useWallet } from "@solana/wallet-adapter-react";
 import { disposalsCsv } from "@/lib/csv";
-import type { Report } from "@/lib/types";
+import type { OpenPosition, Report } from "@/lib/types";
+import { SellDialog } from "./sell-dialog";
+
+// the wallet button reads browser-only wallet state, so render it on the client only
+const WalletMultiButton = dynamic(() => import("@solana/wallet-adapter-react-ui").then((m) => m.WalletMultiButton), {
+  ssr: false,
+});
 
 const SAMPLE_WALLET = "Harvest1111111111111111111111111111111111111";
 const YEAR = 2026;
@@ -22,8 +30,11 @@ export default function Home() {
   const [report, setReport] = useState<Report | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [selling, setSelling] = useState<OpenPosition | null>(null);
+  const { publicKey, wallet: walletAdapter } = useWallet();
+  const connected = publicKey?.toBase58() ?? null;
 
-  async function check(address: string) {
+  const check = useCallback(async (address: string) => {
     setLoading(true);
     setError(null);
     try {
@@ -37,7 +48,24 @@ export default function Home() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
+
+  // connecting a wallet checks it straight away
+  useEffect(() => {
+    const adapter = walletAdapter?.adapter;
+    if (!adapter) return;
+    const onConnect = (pk: { toBase58(): string }) => {
+      const address = pk.toBase58();
+      setWallet(address);
+      check(address);
+    };
+    adapter.on("connect", onConnect);
+    return () => {
+      adapter.off("connect", onConnect);
+    };
+  }, [walletAdapter, check]);
+
+  const canSell = !!report && report.source === "coingecko" && connected === report.wallet;
 
   function downloadCsv() {
     if (!report) return;
@@ -55,10 +83,13 @@ export default function Home() {
   return (
     <main className="mx-auto w-full max-w-5xl px-5 py-10">
       <header className="mb-8">
-        <p className="text-sm font-medium uppercase tracking-wider text-harvest">Harvest</p>
+        <div className="flex items-center justify-between gap-4">
+          <p className="text-sm font-medium uppercase tracking-wider text-harvest">Harvest</p>
+          <WalletMultiButton style={{ height: 40, fontSize: 14, borderRadius: 8, background: "#2f6b3a" }} />
+        </div>
         <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">Your {YEAR} Solana gains, before Dec 31</h1>
         <p className="mt-2 max-w-2xl text-zinc-600">
-          Paste a wallet to see realized gains and losses from every swap, priced by CoinGecko, including the memecoins tax
+          Connect or paste a wallet to see realized gains and losses from every swap, priced by CoinGecko, including the memecoins tax
           apps can&apos;t price. Then see which losing bags you could still sell this year.
         </p>
       </header>
@@ -139,9 +170,16 @@ export default function Home() {
           )}
 
           <section>
-            <h2 className="mb-3 text-xl font-semibold">Losing bags you still hold</h2>
+            <h2 className="mb-1 text-xl font-semibold">Losing bags you still hold</h2>
+            <p className="mb-3 text-sm text-zinc-500">
+              {canSell
+                ? "Sell a bag before Dec 31 to realize the loss. Each sale is a Jupiter swap you approve in your wallet."
+                : report.source === "coingecko"
+                  ? "Connect this wallet to sell a bag from here."
+                  : "Selling is turned off on sample data."}
+            </p>
             <Table
-              head={["Token", "Amount", "Paid", "Worth now", "Unrealized", "Pool liquidity"]}
+              head={["Token", "Amount", "Paid", "Worth now", "Unrealized", "Pool liquidity", ...(canSell ? [""] : [])]}
               empty="No open positions below cost."
               rows={report.positions
                 .filter((p) => (p.unrealizedUsd ?? 0) < 0)
@@ -154,6 +192,17 @@ export default function Home() {
                     {fmtUsd(p.unrealizedUsd, true)}
                   </span>,
                   fmtUsd(p.reserveUsd),
+                  ...(canSell
+                    ? [
+                        <button
+                          key="s"
+                          onClick={() => setSelling(p)}
+                          className="rounded-md border border-harvest px-3 py-1 text-xs font-medium text-harvest hover:bg-harvest hover:text-white"
+                        >
+                          Sell
+                        </button>,
+                      ]
+                    : []),
                 ])}
             />
           </section>
@@ -183,6 +232,17 @@ export default function Home() {
             />
           </section>
         </div>
+      )}
+
+      {selling && report && (
+        <SellDialog
+          position={selling}
+          symbol={sym(selling.token)}
+          wallet={report.wallet}
+          onClose={() => setSelling(null)}
+          // balances take a few seconds to reflect the swap
+          onSold={() => setTimeout(() => check(report.wallet), 5000)}
+        />
       )}
 
       <footer className="mt-12 border-t border-zinc-200 pt-4 text-xs text-zinc-500">

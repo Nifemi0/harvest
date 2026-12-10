@@ -7,7 +7,8 @@ prices every trade with CoinGecko's onchain data (long-tail memecoins included),
 
 - realized gains and losses for the tax year, first-in, first-out;
 - the losing bags you still hold, and what your net would be if you sold them before Dec 31;
-- a CSV of every sale (date acquired, date sold, proceeds, cost, gain) to hand to your tax app.
+- a CSV of every sale (date acquired, date sold, proceeds, cost, gain) to hand to your tax app;
+- a Sell button on each losing bag: a Jupiter quote checked against CoinGecko's price, signed in your own wallet.
 
 Built for the CoinGecko x Superteam **Long Tail** hackathon, Consumer Apps track.
 
@@ -15,9 +16,9 @@ Built for the CoinGecko x Superteam **Long Tail** hackathon, Consumer Apps track
 
 ## Status
 
-Work in progress (started Dec 10, 2026). Working now: wallet address input, gains summary, losing-bags table,
-realized-gains table and CSV export, with a built-in sample wallet. Coming next: Phantom connect and a
-user-signed Jupiter sell for each losing bag.
+Work in progress (started Dec 10, 2026). Working now: Phantom (or any Wallet Standard wallet) connect or a pasted
+address, gains summary, losing bags from the wallet's real balances, realized-gains table, CSV export, and a
+user-signed Jupiter sell for each losing bag. A built-in sample wallet runs without a key.
 
 ## Run it
 
@@ -39,15 +40,20 @@ server so the key never reaches the browser:
 | Endpoint | Used for |
 | --- | --- |
 | `GET /onchain/networks/solana/wallets/{address}/trades` | Every swap in the year, with the USD value of both sides. Walked in 30-day windows with cursor paging. |
-| `GET /onchain/simple/networks/solana/token_price/{addresses}` | Current price and pool liquidity of each bag still held. |
+| `GET /onchain/wallets/{address}/balances` | What the wallet holds now, with price and pool liquidity: the losing bags. |
+| `GET /onchain/simple/networks/solana/token_price/{addresses}` | Prices the bag and the SOL it would be sold for, to check Jupiter's quote before signing. |
 | `GET /onchain/networks/solana/tokens/multi/{addresses}` | Names, symbols, and whether a token is listed on CoinGecko's main site (the "long tail" tag). |
 
 The wallet endpoints need the Analyst plan or above.
 
 ## How Solana is used
 
-Harvest reads a Solana wallet's onchain swap history. Wallet connect and a user-signed sell transaction through
-Jupiter are in progress.
+- Connect Phantom (or any Wallet Standard wallet) to check your own wallet.
+- Each losing bag has a Sell button. Harvest asks Jupiter's Swap API (`/swap/v2/order`) for a route into SOL and
+  shows what Jupiter pays next to what CoinGecko says the bag is worth, with price impact and a warning when the
+  route pays more than 3% under CoinGecko's price.
+- You review and sign the transaction in your wallet. Harvest never holds keys; it passes your signed transaction
+  to Jupiter's `/swap/v2/execute`, then refreshes your numbers.
 
 ## How gains are worked out
 
