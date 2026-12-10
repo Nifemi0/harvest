@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Harvest
 
-## Getting Started
+**Your Solana gains for the year, before Dec 31.**
 
-First, run the development server:
+Solana traders make hundreds of swaps in tokens that tax apps can't price. Harvest reads a wallet's swap history,
+prices every trade with CoinGecko's onchain data (long-tail memecoins included), and shows:
+
+- realized gains and losses for the tax year, first-in, first-out;
+- the losing bags you still hold, and what your net would be if you sold them before Dec 31;
+- a CSV of every sale (date acquired, date sold, proceeds, cost, gain) to hand to your tax app.
+
+Built for the CoinGecko x Superteam **Long Tail** hackathon, Consumer Apps track.
+
+> Harvest is information to help you plan. It is not tax advice, and rules differ by country.
+
+## Status
+
+Work in progress (started Dec 10, 2026). Working now: wallet address input, gains summary, losing-bags table,
+realized-gains table and CSV export, with a built-in sample wallet. Coming next: Phantom connect and a
+user-signed Jupiter sell for each losing bag.
+
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env   # add COINGECKO_PRO_API_KEY, or leave it empty to use sample data
+npm run dev            # http://localhost:3000
+npm test
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Without a key, every wallet shows the built-in **sample data**, labelled as such on screen. The memecoins and prices
+in it are made up.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## How CoinGecko API is used
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+All pricing comes from CoinGecko's onchain (GeckoTerminal) endpoints on the `solana` network, called from the
+server so the key never reaches the browser:
 
-## Learn More
+| Endpoint | Used for |
+| --- | --- |
+| `GET /onchain/networks/solana/wallets/{address}/trades` | Every swap in the year, with the USD value of both sides. Walked in 30-day windows with cursor paging. |
+| `GET /onchain/simple/networks/solana/token_price/{addresses}` | Current price and pool liquidity of each bag still held. |
+| `GET /onchain/networks/solana/tokens/multi/{addresses}` | Names, symbols, and whether a token is listed on CoinGecko's main site (the "long tail" tag). |
 
-To learn more about Next.js, take a look at the following resources:
+The wallet endpoints need the Analyst plan or above.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## How Solana is used
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Harvest reads a Solana wallet's onchain swap history. Wallet connect and a user-signed sell transaction through
+Jupiter are in progress.
 
-## Deploy on Vercel
+## How gains are worked out
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- Each swap is a sale of the token given up and a purchase of the token received, both at the swap's USD value.
+- USDC and USDT count as dollars.
+- Cost basis is first-in, first-out per token.
+- A sale of tokens with no purchase in the loaded history (received by transfer, or bought before the history
+  start) is flagged. Its gain is left out until a cost is known. Set `HISTORY_START` to load earlier trades.
+- Trades CoinGecko flags as anomalous are left out.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Data by [CoinGecko API](https://www.coingecko.com/en/api).

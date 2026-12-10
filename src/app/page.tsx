@@ -1,69 +1,255 @@
-import Image from "next/image";
+"use client";
+
+import { useState } from "react";
+import { disposalsCsv } from "@/lib/csv";
+import type { Report } from "@/lib/types";
+
+const SAMPLE_WALLET = "Harvest1111111111111111111111111111111111111";
+const YEAR = 2026;
+
+const fmtUsd = (n: number | null, signed = false) => {
+  if (n === null) return "—";
+  const s = Math.abs(n).toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
+  if (!signed) return n < 0 ? `-${s}` : s;
+  return n > 0 ? `+${s}` : n < 0 ? `-${s}` : s;
+};
+const fmtAmt = (n: number) =>
+  n >= 1000 ? n.toLocaleString("en-US", { maximumFractionDigits: 0 }) : n.toLocaleString("en-US", { maximumSignificantDigits: 5 });
+const tone = (n: number | null) => (n === null ? "text-zinc-400" : n < 0 ? "text-loss" : n > 0 ? "text-harvest" : "");
 
 export default function Home() {
+  const [wallet, setWallet] = useState("");
+  const [report, setReport] = useState<Report | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  async function check(address: string) {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/report?wallet=${encodeURIComponent(address)}&year=${YEAR}`);
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error ?? `Request failed (${res.status})`);
+      setReport(body as Report);
+    } catch (e) {
+      setReport(null);
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function downloadCsv() {
+    if (!report) return;
+    const blob = new Blob([disposalsCsv(report)], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `harvest-${report.year}-${report.wallet.slice(0, 6)}${report.source === "sample" ? "-sample" : ""}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  const sym = (addr: string) => report?.tokens[addr]?.symbol ?? `${addr.slice(0, 4)}…${addr.slice(-4)}`;
+  const longTail = (addr: string) => report?.tokens[addr] && report.tokens[addr].coingeckoCoinId === null;
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <main className="mx-auto w-full max-w-5xl px-5 py-10">
+      <header className="mb-8">
+        <p className="text-sm font-medium uppercase tracking-wider text-harvest">Harvest</p>
+        <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">Your {YEAR} Solana gains, before Dec 31</h1>
+        <p className="mt-2 max-w-2xl text-zinc-600">
+          Paste a wallet to see realized gains and losses from every swap, priced by CoinGecko, including the memecoins tax
+          apps can&apos;t price. Then see which losing bags you could still sell this year.
+        </p>
+      </header>
+
+      <form
+        className="flex flex-col gap-2 sm:flex-row"
+        onSubmit={(e) => {
+          e.preventDefault();
+          check(wallet.trim());
+        }}
+      >
+        <input
+          className="flex-1 rounded-lg border border-zinc-300 bg-white px-4 py-3 font-mono text-sm outline-none focus:border-harvest"
+          placeholder="Solana wallet address"
+          value={wallet}
+          onChange={(e) => setWallet(e.target.value)}
+          spellCheck={false}
+          aria-label="Solana wallet address"
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+        <button
+          type="submit"
+          disabled={loading || !wallet.trim()}
+          className="rounded-lg bg-harvest px-5 py-3 font-medium text-white disabled:opacity-50"
+        >
+          {loading ? "Checking…" : "Check gains"}
+        </button>
+        <button
+          type="button"
+          disabled={loading}
+          onClick={() => {
+            setWallet(SAMPLE_WALLET);
+            check(SAMPLE_WALLET);
+          }}
+          className="rounded-lg border border-zinc-300 bg-white px-5 py-3 font-medium disabled:opacity-50"
+        >
+          Try a sample wallet
+        </button>
+      </form>
+
+      {error && <p className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-loss">{error}</p>}
+
+      {report && (
+        <div className="mt-8 space-y-8">
+          {report.source === "sample" && (
+            <p className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              <strong>Sample data.</strong> No CoinGecko key is configured yet, so these trades, tokens and prices are made up
+              to show how Harvest works. They are not this wallet&apos;s real activity.
+            </p>
+          )}
+
+          <section className="grid gap-3 sm:grid-cols-3">
+            <Stat
+              label={`Net realized in ${report.year}`}
+              value={fmtUsd(report.summary.netRealizedUsd, true)}
+              className={tone(report.summary.netRealizedUsd)}
+              note={`${fmtUsd(report.summary.realizedGainUsd)} gains, ${fmtUsd(report.summary.realizedLossUsd)} losses across ${report.summary.trades} trades in ${report.summary.tokensTraded} tokens`}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            <Stat
+              label="Unrealized loss in losing bags"
+              value={fmtUsd(report.summary.harvestableLossUsd, true)}
+              className={tone(report.summary.harvestableLossUsd)}
+              note={`${report.summary.losingBags} bag${report.summary.losingBags === 1 ? "" : "s"} below what you paid`}
+            />
+            <Stat
+              label="Net if you sell them before Dec 31"
+              value={fmtUsd(report.summary.netAfterHarvestUsd, true)}
+              className={tone(report.summary.netAfterHarvestUsd)}
+              note={`${report.summary.longTailTokens} of your tokens aren't listed on CoinGecko's main site; priced from onchain pools`}
+            />
+          </section>
+
+          {report.warnings.length > 0 && (
+            <ul className="space-y-1 text-sm text-zinc-600">
+              {report.warnings.map((w) => (
+                <li key={w}>• {w}</li>
+              ))}
+            </ul>
+          )}
+
+          <section>
+            <h2 className="mb-3 text-xl font-semibold">Losing bags you still hold</h2>
+            <Table
+              head={["Token", "Amount", "Paid", "Worth now", "Unrealized", "Pool liquidity"]}
+              empty="No open positions below cost."
+              rows={report.positions
+                .filter((p) => (p.unrealizedUsd ?? 0) < 0)
+                .map((p) => [
+                  <TokenCell key="t" symbol={sym(p.token)} longTail={!!longTail(p.token)} />,
+                  fmtAmt(p.amount),
+                  fmtUsd(p.costUsd),
+                  fmtUsd(p.valueUsd),
+                  <span key="u" className={tone(p.unrealizedUsd)}>
+                    {fmtUsd(p.unrealizedUsd, true)}
+                  </span>,
+                  fmtUsd(p.reserveUsd),
+                ])}
+            />
+          </section>
+
+          <section>
+            <div className="mb-3 flex items-end justify-between gap-4">
+              <h2 className="text-xl font-semibold">Realized in {report.year}</h2>
+              <button onClick={downloadCsv} className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium">
+                Download CSV
+              </button>
+            </div>
+            <Table
+              head={["Date sold", "Token", "Amount", "Proceeds", "Cost", "Gain / loss", "Held"]}
+              empty="No sales this year."
+              rows={report.disposals.map((d) => [
+                d.time.slice(0, 10),
+                <TokenCell key="t" symbol={sym(d.token)} longTail={!!longTail(d.token)} />,
+                fmtAmt(d.amount),
+                fmtUsd(d.proceedsUsd),
+                d.costUsd === null ? <span key="c" className="text-amber-700">unknown</span> : fmtUsd(d.costUsd),
+                <span key="g" className={tone(d.gainUsd)}>
+                  {fmtUsd(d.gainUsd, true)}
+                  {d.unmatchedAmount > 0 && d.costUsd !== null ? " *" : ""}
+                </span>,
+                d.holdingDays === null ? "—" : `${d.holdingDays}d`,
+              ])}
+            />
+          </section>
         </div>
-      </main>
+      )}
+
+      <footer className="mt-12 border-t border-zinc-200 pt-4 text-xs text-zinc-500">
+        <p>
+          Data by{" "}
+          <a className="underline" href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
+            CoinGecko API
+          </a>
+          . Cost basis is first-in, first-out. This is information to help you plan, not tax advice; rules differ by country.
+        </p>
+      </footer>
+    </main>
+  );
+}
+
+function Stat({ label, value, note, className = "" }: { label: string; value: string; note: string; className?: string }) {
+  return (
+    <div className="rounded-xl border border-zinc-200 bg-white p-4">
+      <p className="text-sm text-zinc-500">{label}</p>
+      <p className={`tabular mt-1 text-2xl font-semibold ${className}`}>{value}</p>
+      <p className="mt-1 text-xs text-zinc-500">{note}</p>
+    </div>
+  );
+}
+
+function TokenCell({ symbol, longTail }: { symbol: string; longTail: boolean }) {
+  return (
+    <span className="whitespace-nowrap font-medium">
+      {symbol}
+      {longTail && (
+        <span
+          className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-amber-800"
+          title="Not listed on CoinGecko's main site; priced from its onchain DEX data"
+        >
+          long tail
+        </span>
+      )}
+    </span>
+  );
+}
+
+function Table({ head, rows, empty }: { head: string[]; rows: React.ReactNode[][]; empty: string }) {
+  if (rows.length === 0) return <p className="text-sm text-zinc-500">{empty}</p>;
+  return (
+    <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+      <table className="tabular w-full text-sm">
+        <thead className="bg-zinc-50 text-left text-zinc-500">
+          <tr>
+            {head.map((h, i) => (
+              <th key={h} className={`px-3 py-2 font-medium ${i > 1 ? "text-right" : ""}`}>
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={i} className="border-t border-zinc-100">
+              {r.map((c, j) => (
+                <td key={j} className={`px-3 py-2 ${j > 1 ? "text-right" : ""}`}>
+                  {c}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
