@@ -102,6 +102,64 @@ export async function fetchTokenPrices(addresses: string[]): Promise<Record<stri
   return out;
 }
 
+export interface Holding {
+  address: string;
+  amount: number;
+  priceUsd: number | null;
+  valueUsd: number | null;
+  reserveUsd: number | null;
+}
+
+const WSOL = "So11111111111111111111111111111111111111112";
+
+/**
+ * What the wallet holds right now, from /onchain/wallets/{address}/balances.
+ * Skips holdings worth under `minUsd` (airdropped spam and dust). Native SOL is keyed as wrapped SOL,
+ * the address swaps use.
+ */
+export async function fetchHoldings(wallet: string, minUsd = 1): Promise<Holding[]> {
+  const out: Holding[] = [];
+  for (let page = 1; page <= 10; page++) {
+    const res = await cg<{
+      data: {
+        attributes: {
+          balances: Array<{
+            address: string;
+            token_type: string;
+            balance: string | null;
+            balance_raw: string;
+            decimals: number;
+            price_usd: string | null;
+            value_usd: string | null;
+            total_reserve_in_usd: string | null;
+          }>;
+        };
+      };
+    }>(`/onchain/wallets/${wallet}/balances`, { networks: NETWORK, value_usd_min: minUsd, per_page: 100, page });
+    const rows = res.data.attributes.balances;
+    for (const b of rows) {
+      const amount = b.balance != null ? Number(b.balance) : Number(b.balance_raw) / 10 ** b.decimals;
+      const address = b.token_type === "native" ? WSOL : b.address;
+      const prev = out.find((h) => h.address === address); // native SOL and wSOL merge
+      const valueUsd = b.value_usd == null ? null : Number(b.value_usd);
+      if (prev) {
+        prev.amount += amount;
+        prev.valueUsd = prev.valueUsd == null || valueUsd == null ? null : prev.valueUsd + valueUsd;
+        continue;
+      }
+      out.push({
+        address,
+        amount,
+        priceUsd: b.price_usd == null ? null : Number(b.price_usd),
+        valueUsd,
+        reserveUsd: b.total_reserve_in_usd == null ? null : Number(b.total_reserve_in_usd),
+      });
+    }
+    if (rows.length < 100) break;
+  }
+  return out;
+}
+
 /**
  * Names, symbols and whether CoinGecko lists the token on its main site.
  * Uses /onchain/networks/{network}/tokens/multi/{addresses}.

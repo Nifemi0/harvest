@@ -63,7 +63,10 @@ export interface OpenPosition {
   costUsd: number;
   priceUsd: number | null;
   valueUsd: number | null;
+  /** over the part of the holding with a known cost; null when none of it has one */
   unrealizedUsd: number | null;
+  /** held amount with no purchase in the loaded history (received by transfer, airdrop, or bought earlier) */
+  unknownCostAmount: number;
   /** total liquidity across the token's pools, from CoinGecko */
   reserveUsd: number | null;
 }

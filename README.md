@@ -52,10 +52,11 @@ Jupiter are in progress.
 ## How gains are worked out
 
 - Each swap is a sale of the token given up and a purchase of the token received, both at the swap's USD value.
-- USDC and USDT count as dollars.
+- Dollar stablecoins (USDC, USDT, USD1, USDG, PYUSD and others, matched by CoinGecko coin id) count as dollars.
 - Cost basis is first-in, first-out per token.
 - A sale of tokens with no purchase in the loaded history (received by transfer, or bought before the history
-  start) is flagged. Its gain is left out until a cost is known. Set `HISTORY_START` to load earlier trades.
+  start) is flagged. Its gain is left out until a cost is known. Trades load from July 1 of the previous year by
+  default, so late-2025 buys have a cost; set `HISTORY_START` to change that.
 - Trades CoinGecko flags as anomalous are left out.
 
 Data by [CoinGecko API](https://www.coingecko.com/en/api).
