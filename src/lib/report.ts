@@ -35,7 +35,8 @@ export async function buildReport(wallet: string, year: number): Promise<Report>
   const start = process.env.HISTORY_START?.trim();
   const historyFrom = new Date(start ? `${start}T00:00:00Z` : `${year}-01-01T00:00:00Z`);
   if (Number.isNaN(historyFrom.getTime())) throw new Error("HISTORY_START must be YYYY-MM-DD");
-  const historyTo = live ? new Date() : sampleHistoryEnd;
+  // CoinGecko rejects a `to` in the future, so stay a minute behind our own clock
+  const historyTo = live ? new Date(Date.now() - 60_000) : sampleHistoryEnd;
 
   const raw = live ? await fetchWalletTrades(wallet, historyFrom, historyTo) : sampleTrades(historyFrom, historyTo);
   const anomalous = raw.filter((t) => t.attributes.is_anomalous).length;
