@@ -2,7 +2,8 @@
 
 // The three.js frond, sized to its box. It loads three after first paint, so the page shows
 // its type straight away and the fern draws itself in once the code arrives.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import stills from "./fern-stills.json";
 import type { createFrond as CreateFrond } from "@/scene/frond";
 
 export type StagePoint = { x: number; y: number } | null;
@@ -29,13 +30,8 @@ type Props = {
   className?: string;
 };
 
-// leaves that read well as withered, best spread first (indices run base to tip, alternating sides)
-const WITHERED_ORDER = [27, 14, 21, 9, 2, 33, 17, 5];
-export const MAX_WITHERED = 6;
-
-export function witheredLeaves(n: number) {
-  return WITHERED_ORDER.slice(0, Math.max(0, Math.min(n, MAX_WITHERED))).sort((a, b) => a - b);
-}
+import { MAX_WITHERED, witheredLeaves } from "./fern-leaves";
+export { MAX_WITHERED, witheredLeaves };
 
 const INTRO_SECONDS = 3.1;
 const FALL_SECONDS = 2.3;
@@ -47,6 +43,8 @@ export function FernStage({ withered, fallen, focus, layout, skipIntro, onFrame,
   useEffect(() => {
     live.current = { fallen, focus, layout, onFrame };
   });
+  // without WebGL (switched off, or a very old phone) the fern is a still drawing instead
+  const [still, setStill] = useState(false);
 
   useEffect(() => {
     const el = box.current;
@@ -54,9 +52,17 @@ export function FernStage({ withered, fallen, focus, layout, skipIntro, onFrame,
     let stop = false;
     let cleanup = () => {};
     (async () => {
-      const [three, { createFrond }] = await Promise.all([import("three"), import("@/scene/frond")]);
+      const gl = hasWebGL();
+      const [three, { createFrond }] = gl
+        ? await Promise.all([import("three"), import("@/scene/frond")])
+        : [null, { createFrond: null }];
       if (stop) return;
-      cleanup = run(three, createFrond, el, withered, !!skipIntro, live);
+      if (!three || !createFrond) return setStill(true);
+      try {
+        cleanup = run(three, createFrond, el, withered, !!skipIntro, live);
+      } catch {
+        setStill(true);
+      }
     })();
     return () => {
       stop = true;
@@ -65,7 +71,72 @@ export function FernStage({ withered, fallen, focus, layout, skipIntro, onFrame,
     // a new withered count rebuilds the frond; everything else flows through `live`
   }, [withered, skipIntro]);
 
-  return <div ref={box} className={className} aria-hidden="true" />;
+  return (
+    <div ref={box} className={className} aria-hidden="true">
+      {still && <StillFern box={box} withered={withered} fallen={fallen} layout={layout} onFrame={onFrame} />}
+    </div>
+  );
+}
+
+function hasWebGL() {
+  try {
+    const c = document.createElement("canvas");
+    return !!(c.getContext("webgl2") || c.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
+
+type Still = { w: number; h: number; anchors: number[][] };
+
+function StillFern({
+  box,
+  withered,
+  fallen,
+  layout,
+  onFrame,
+}: {
+  box: React.RefObject<HTMLDivElement | null>;
+  withered: number;
+  fallen: number[];
+  layout: StageLayout;
+  onFrame?: Props["onFrame"];
+}) {
+  const n = Math.max(0, Math.min(withered, MAX_WITHERED));
+  const meta = (stills as Record<string, Still>)[String(n)];
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [box]);
+
+  // placed the way the live camera frames it: height fills most of the box, width stays in its share
+  const aspect = meta.w / meta.h;
+  const frondH = Math.min(size.h / 1.12, (layout.width * size.w) / aspect);
+  const ih = frondH * 1.04, iw = ih * aspect;
+  const left = layout.center * size.w - iw / 2, top = (size.h - ih) / 2;
+
+  useEffect(() => {
+    if (!onFrame || !size.w) return;
+    const points: StagePoint[] = meta.anchors.map(([ax, ay], i) =>
+      fallen.includes(i) ? null : { x: left + ax * iw, y: top + ay * ih },
+    );
+    onFrame(points, size);
+  }, [onFrame, meta, fallen, left, top, iw, ih, size]);
+
+  if (!size.w) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- a plain still, sized by hand to match the 3D framing
+    <img
+      src={`/fern/fern-${n}.png`}
+      alt=""
+      draggable={false}
+      style={{ position: "absolute", left, top, width: iw, height: ih, maxWidth: "none" }}
+    />
+  );
 }
 
 function run(

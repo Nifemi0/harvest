@@ -193,7 +193,7 @@ export function createFrond(three: Three, o: FrondOptions = {}) {
       l.group.scale.setScalar(0.3 + 0.7 * grow);
       if (l.loss < 0) continue;
       // the withered leaves flush vermillion one after another once the frond is drawn
-      const flush = ease((d - 0.8 - 0.035 * l.loss) / 0.09);
+      const flush = ease((d - 0.8 - 0.02 * l.loss) / 0.08);
       const fm = l.fill.material as T.MeshBasicMaterial, lm = l.lines.material as T.LineBasicMaterial;
       fm.color.copy(paperC).lerp(lossC, flush);
       const f = clamp(s.fall?.[l.loss] ?? 0);

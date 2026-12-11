@@ -195,15 +195,15 @@ export default function Home() {
             <svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
               {!results && (
                 <>
-                  <line data-leaf={2} data-label="withered" stroke="#151513" strokeWidth={1} />
-                  <circle data-leaf={2} r={3} fill="#151513" />
+                  <line data-leaf={2} data-label="withered" stroke="#151513" strokeWidth={1} style={{ opacity: 0 }} />
+                  <circle data-leaf={2} r={3} fill="#151513" style={{ opacity: 0 }} />
                 </>
               )}
               {results && wide &&
                 pinned.map((b, r) => (
                   <g key={b.token}>
-                    <line data-leaf={lossIndex(r)} data-label={`bag-${r}`} stroke="#151513" strokeWidth={1} />
-                    <circle data-leaf={lossIndex(r)} r={3} fill="#151513" />
+                    <line data-leaf={lossIndex(r)} data-label={`bag-${r}`} stroke="#151513" strokeWidth={1} style={{ opacity: 0 }} />
+                    <circle data-leaf={lossIndex(r)} r={3} fill="#151513" style={{ opacity: 0 }} />
                   </g>
                 ))}
             </svg>
