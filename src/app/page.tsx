@@ -1,17 +1,29 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import dynamic from "next/dynamic";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { disposalsCsv } from "@/lib/csv";
 import type { OpenPosition, Report } from "@/lib/types";
 import { SellDialog } from "./sell-dialog";
 import { FernStage, MAX_WITHERED, type StagePoint } from "./fern-stage";
+import { LandingSections } from "./landing-sections";
 
 // the wallet button reads browser-only wallet state, so render it on the client only
-const WalletMultiButton = dynamic(() => import("@solana/wallet-adapter-react-ui").then((m) => m.WalletMultiButton), {
-  ssr: false,
-});
+const WalletMultiButton = dynamic(
+  () =>
+    import("@solana/wallet-adapter-react-ui").then((m) => m.WalletMultiButton),
+  {
+    ssr: false,
+  },
+);
 
 const SAMPLE_WALLET = "Harvest1111111111111111111111111111111111111";
 const YEAR = 2026;
@@ -19,13 +31,20 @@ const ROMAN = ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x"];
 
 const fmtUsd = (n: number | null, signed = false) => {
   if (n === null) return "—";
-  const s = Math.abs(n).toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
+  const s = Math.abs(n).toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 2,
+  });
   if (!signed) return n < 0 ? `−${s}` : s;
   return n > 0 ? `+${s}` : n < 0 ? `−${s}` : s;
 };
 const fmtAmt = (n: number) =>
-  n >= 1000 ? n.toLocaleString("en-US", { maximumFractionDigits: 0 }) : n.toLocaleString("en-US", { maximumSignificantDigits: 5 });
-const tone = (n: number | null) => (n === null ? "opacity-40" : n < 0 ? "text-loss" : "");
+  n >= 1000
+    ? n.toLocaleString("en-US", { maximumFractionDigits: 0 })
+    : n.toLocaleString("en-US", { maximumSignificantDigits: 5 });
+const tone = (n: number | null) =>
+  n === null ? "opacity-40" : n < 0 ? "text-loss" : "";
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 
 const subscribeWide = (cb: () => void) => {
@@ -34,7 +53,21 @@ const subscribeWide = (cb: () => void) => {
   return () => m.removeEventListener("change", cb);
 };
 function useWide() {
-  return useSyncExternalStore(subscribeWide, () => window.matchMedia("(min-width: 900px)").matches, () => true);
+  return useSyncExternalStore(
+    subscribeWide,
+    () => window.matchMedia("(min-width: 900px)").matches,
+    () => true,
+  );
+}
+
+// the full landing page sections, behind ?sections=1 while the layout is being shown
+const subscribeNone = () => () => {};
+function useSectionsDraft() {
+  return useSyncExternalStore(
+    subscribeNone,
+    () => new URLSearchParams(window.location.search).get("sections") === "1",
+    () => false,
+  );
 }
 
 export default function Home() {
@@ -49,6 +82,7 @@ export default function Home() {
   const { publicKey, wallet: walletAdapter } = useWallet();
   const connected = publicKey?.toBase58() ?? null;
   const wide = useWide();
+  const sectionsDraft = useSectionsDraft();
 
   useEffect(() => {
     const t = setTimeout(() => setIntroDone(true), 3600);
@@ -59,9 +93,12 @@ export default function Home() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/report?wallet=${encodeURIComponent(address)}&year=${YEAR}`);
+      const res = await fetch(
+        `/api/report?wallet=${encodeURIComponent(address)}&year=${YEAR}`,
+      );
       const body = await res.json();
-      if (!res.ok) throw new Error(body.error ?? `Request failed (${res.status})`);
+      if (!res.ok)
+        throw new Error(body.error ?? `Request failed (${res.status})`);
       setReport((prev) => {
         if (prev?.wallet !== (body as Report).wallet) setSold([]);
         return body as Report;
@@ -90,16 +127,24 @@ export default function Home() {
     };
   }, [walletAdapter, check]);
 
-  const canSell = !!report && report.source === "coingecko" && connected === report.wallet;
+  const canSell =
+    !!report && report.source === "coingecko" && connected === report.wallet;
   const bags = useMemo(
-    () => (report ? report.positions.filter((p) => (p.unrealizedUsd ?? 0) < 0).sort((a, b) => (a.unrealizedUsd ?? 0) - (b.unrealizedUsd ?? 0)) : []),
+    () =>
+      report
+        ? report.positions
+            .filter((p) => (p.unrealizedUsd ?? 0) < 0)
+            .sort((a, b) => (a.unrealizedUsd ?? 0) - (b.unrealizedUsd ?? 0))
+        : [],
     [report],
   );
   const pinned = bags.slice(0, MAX_WITHERED);
   const withered = report ? pinned.length : 5;
   // the biggest loss hangs on the highest withered leaf; loss indices run base to tip
   const lossIndex = (rank: number) => withered - 1 - rank;
-  const fallen = pinned.flatMap((b, r) => (sold.includes(b.token) ? [lossIndex(r)] : []));
+  const fallen = pinned.flatMap((b, r) =>
+    sold.includes(b.token) ? [lossIndex(r)] : [],
+  );
 
   function downloadCsv() {
     if (!report) return;
@@ -112,7 +157,8 @@ export default function Home() {
   }
 
   const sym = (addr: string) => report?.tokens[addr]?.symbol ?? short(addr);
-  const longTail = (addr: string) => !!report?.tokens[addr] && report.tokens[addr].coingeckoCoinId === null;
+  const longTail = (addr: string) =>
+    !!report?.tokens[addr] && report.tokens[addr].coingeckoCoinId === null;
 
   // positions of the withered leaves arrive every frame; labels and leader lines follow them without re-rendering
   const stageRef = useRef<HTMLDivElement>(null);
@@ -122,7 +168,11 @@ export default function Home() {
     const box = stage.getBoundingClientRect();
     stage.querySelectorAll<SVGLineElement>("line[data-leaf]").forEach((ln) => {
       const p = pts[Number(ln.dataset.leaf)];
-      const label = ln.dataset.label ? stage.querySelector<HTMLElement>(`[data-label="${ln.dataset.label}"]:not(line)`) : null;
+      const label = ln.dataset.label
+        ? stage.querySelector<HTMLElement>(
+            `[data-label="${ln.dataset.label}"]:not(line)`,
+          )
+        : null;
       if (!p || !label) {
         ln.style.opacity = "0";
         return;
@@ -131,19 +181,24 @@ export default function Home() {
       // from beside the label's first line, on the side facing its leaf, in the stage's own coordinates
       const r = label.getBoundingClientRect();
       const toRight = p.x > r.right - box.left;
-      ln.setAttribute("x1", String(toRight ? r.right - box.left + 8 : r.left - box.left - 10));
+      ln.setAttribute(
+        "x1",
+        String(toRight ? r.right - box.left + 8 : r.left - box.left - 10),
+      );
       ln.setAttribute("y1", String(r.top - box.top + 16));
       ln.setAttribute("x2", String(p.x));
       ln.setAttribute("y2", String(p.y));
     });
-    stage.querySelectorAll<SVGCircleElement>("circle[data-leaf]").forEach((c) => {
-      const p = pts[Number(c.dataset.leaf)];
-      c.style.opacity = p ? "1" : "0";
-      if (p) {
-        c.setAttribute("cx", String(p.x));
-        c.setAttribute("cy", String(p.y));
-      }
-    });
+    stage
+      .querySelectorAll<SVGCircleElement>("circle[data-leaf]")
+      .forEach((c) => {
+        const p = pts[Number(c.dataset.leaf)];
+        c.style.opacity = p ? "1" : "0";
+        if (p) {
+          c.setAttribute("cx", String(p.x));
+          c.setAttribute("cy", String(p.y));
+        }
+      });
     stage.querySelectorAll<HTMLElement>("[data-pin]").forEach((el) => {
       const p = pts[Number(el.dataset.pin)];
       el.style.opacity = p ? "1" : "0";
@@ -154,7 +209,13 @@ export default function Home() {
   const results = !!report;
   // phones get an editorial landing: headline on top, the fern cropped at the right edge behind it
   const phoneHero = !wide && !report;
-  const layout = phoneHero ? { center: 0.4, width: 1 } : !wide ? { center: 0.5, width: 0.86 } : results ? { center: 0.32, width: 0.52 } : { center: 0.5, width: 0.82 };
+  const layout = phoneHero
+    ? { center: 0.4, width: 1 }
+    : !wide
+      ? { center: 0.5, width: 0.86 }
+      : results
+        ? { center: 0.32, width: 0.52 }
+        : { center: 0.5, width: 0.82 };
   const INK = "#efeadb";
 
   return (
@@ -175,8 +236,13 @@ export default function Home() {
               </span>
             )}
           </div>
-          <div className="harvest-wallet fade" style={{ ["--d" as string]: "0.4s" }}>
-            <WalletMultiButton>{connected ? undefined : "Connect wallet"}</WalletMultiButton>
+          <div
+            className="harvest-wallet fade"
+            style={{ ["--d" as string]: "0.4s" }}
+          >
+            <WalletMultiButton>
+              {connected ? undefined : "Connect wallet"}
+            </WalletMultiButton>
           </div>
         </header>
 
@@ -199,19 +265,46 @@ export default function Home() {
               skipIntro={introDone}
               onFrame={onFrame}
             />
-            <svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
+            <svg
+              className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+              aria-hidden="true"
+            >
               {!results && (
                 <>
                   {/* wide: the label sits right and points at a right-hand leaf; phones: left, at a left-hand leaf */}
-                  <line data-leaf={wide ? 1 : 2} data-label="withered" stroke={INK} strokeWidth={1.5} style={{ opacity: 0 }} />
-                  <circle data-leaf={wide ? 1 : 2} r={4} fill={INK} style={{ opacity: 0 }} />
+                  <line
+                    data-leaf={wide ? 1 : 2}
+                    data-label="withered"
+                    stroke={INK}
+                    strokeWidth={1.5}
+                    style={{ opacity: 0 }}
+                  />
+                  <circle
+                    data-leaf={wide ? 1 : 2}
+                    r={4}
+                    fill={INK}
+                    style={{ opacity: 0 }}
+                  />
                 </>
               )}
-              {results && wide &&
+              {results &&
+                wide &&
                 pinned.map((b, r) => (
                   <g key={b.token}>
-                    <line data-leaf={lossIndex(r)} data-label={`bag-${r}`} stroke={INK} strokeOpacity={0.75} strokeWidth={1.5} style={{ opacity: 0 }} />
-                    <circle data-leaf={lossIndex(r)} r={4} fill={INK} style={{ opacity: 0 }} />
+                    <line
+                      data-leaf={lossIndex(r)}
+                      data-label={`bag-${r}`}
+                      stroke={INK}
+                      strokeOpacity={0.75}
+                      strokeWidth={1.5}
+                      style={{ opacity: 0 }}
+                    />
+                    <circle
+                      data-leaf={lossIndex(r)}
+                      r={4}
+                      fill={INK}
+                      style={{ opacity: 0 }}
+                    />
                   </g>
                 ))}
             </svg>
@@ -222,8 +315,12 @@ export default function Home() {
                 className={`fade absolute ${wide ? "right-2 bottom-[20%] text-right" : phoneHero ? "top-[50%] right-[80%] text-right whitespace-nowrap" : "top-[44%] left-0"}`}
                 style={{ ["--d" as string]: "3.3s" }}
               >
-                <p className="font-serif text-[24px] leading-tight font-semibold md:text-[30px]">withered</p>
-                <p className="text-[14px] font-medium text-loss md:text-[16px]">sell before 31 Dec</p>
+                <p className="font-serif text-[24px] leading-tight font-semibold md:text-[30px]">
+                  withered
+                </p>
+                <p className="text-[14px] font-medium text-loss md:text-[16px]">
+                  sell before 31 Dec
+                </p>
               </div>
             )}
 
@@ -241,7 +338,8 @@ export default function Home() {
                 ))}
               </ol>
             )}
-            {results && !wide &&
+            {results &&
+              !wide &&
               pinned.map((b, r) => (
                 <span
                   key={b.token}
@@ -277,7 +375,11 @@ export default function Home() {
                 sym={sym}
                 longTail={longTail}
                 onSell={setSelling}
-                onFocus={(r) => setFocus(r === null || r >= pinned.length ? null : lossIndex(r))}
+                onFocus={(r) =>
+                  setFocus(
+                    r === null || r >= pinned.length ? null : lossIndex(r),
+                  )
+                }
                 onCsv={downloadCsv}
                 onAnother={() => {
                   setReport(null);
@@ -287,6 +389,26 @@ export default function Home() {
             )}
           </div>
         </section>
+
+        {!report && sectionsDraft && (
+          <LandingSections
+            daysLeft={<DaysLeft />}
+            year={YEAR}
+            onStart={() => {
+              window.scrollTo({ top: 0, behavior: "smooth" });
+              document
+                .querySelector<HTMLInputElement>(
+                  'input[aria-label="Solana wallet address"]',
+                )
+                ?.focus({ preventScroll: true });
+            }}
+            onSample={() => {
+              window.scrollTo({ top: 0 });
+              setWallet(SAMPLE_WALLET);
+              check(SAMPLE_WALLET);
+            }}
+          />
+        )}
 
         {report && (
           <Record
@@ -301,15 +423,23 @@ export default function Home() {
           />
         )}
 
-        <footer className="pt-10 pb-12 text-[14px] leading-relaxed text-ink/55">
-          <p className="max-w-2xl">
-            Data by{" "}
-            <a className="inklink" href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
-              CoinGecko API
-            </a>
-            . Cost basis is first-in, first-out. This is information to help you plan, not tax advice; rules differ by country.
-          </p>
-        </footer>
+        {(report || !sectionsDraft) && (
+          <footer className="pt-10 pb-12 text-[14px] leading-relaxed text-ink/55">
+            <p className="max-w-2xl">
+              Data by{" "}
+              <a
+                className="inklink"
+                href="https://www.coingecko.com/en/api"
+                target="_blank"
+                rel="noreferrer"
+              >
+                CoinGecko API
+              </a>
+              . Cost basis is first-in, first-out. This is information to help
+              you plan, not tax advice; rules differ by country.
+            </p>
+          </footer>
+        )}
       </main>
 
       {selling && report && (
@@ -330,13 +460,23 @@ export default function Home() {
   );
 }
 
-const daysLeft = () => Math.max(0, Math.ceil((new Date(YEAR, 11, 31, 23, 59, 59).getTime() - Date.now()) / 86_400_000));
+const daysLeft = () =>
+  Math.max(
+    0,
+    Math.ceil(
+      (new Date(YEAR, 11, 31, 23, 59, 59).getTime() - Date.now()) / 86_400_000,
+    ),
+  );
 const noSubscribe = () => () => {};
 
 function DaysLeft() {
   // the reader's own clock decides the count
   const days = useSyncExternalStore(noSubscribe, daysLeft, () => null);
-  return days === null ? <>The last days</> : <>{days === 1 ? "1 day" : `${days} days`}</>;
+  return days === null ? (
+    <>The last days</>
+  ) : (
+    <>{days === 1 ? "1 day" : `${days} days`}</>
+  );
 }
 
 function Landing({
@@ -363,12 +503,17 @@ function Landing({
         phone ? "min-h-[calc(100svh-96px)] pt-3" : "pt-4 min-[900px]:pt-[11svh]"
       }`}
     >
-      <p className="pop pill h-9 self-start bg-loss px-4 text-[15px] text-paper" style={d(0.5)}>
+      <p
+        className="pop pill h-9 self-start bg-loss px-4 text-[15px] text-paper"
+        style={d(0.5)}
+      >
         <DaysLeft /> left in {YEAR}
       </p>
       <h1
         className={`display ${
-          phone ? "mt-5 text-[min(14vw,74px)] leading-[0.93]" : "mt-7 text-[clamp(54px,7.4vw,124px)] leading-[0.98]"
+          phone
+            ? "mt-5 text-[min(14vw,74px)] leading-[0.93]"
+            : "mt-7 text-[clamp(54px,7.4vw,124px)] leading-[0.98]"
         }`}
       >
         <span className="rise block" style={d(0.7)}>
@@ -435,7 +580,11 @@ function Landing({
           or try a sample wallet <span aria-hidden="true">→</span>
         </button>
       </div>
-      {error && <p className="mt-6 max-w-[680px] rounded-[14px] border border-loss/60 bg-card px-5 py-4 text-[16px] text-loss">{error}</p>}
+      {error && (
+        <p className="mt-6 max-w-[680px] rounded-[14px] border border-loss/60 bg-card px-5 py-4 text-[16px] text-loss">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
@@ -462,11 +611,15 @@ function Specimen({
       onPointerEnter={() => onFocus(true)}
       onPointerLeave={() => onFocus(false)}
     >
-      <p className={`text-[20px] leading-none font-bold xl:text-[22px] ${sold ? "line-through" : ""}`}>
+      <p
+        className={`text-[20px] leading-none font-bold xl:text-[22px] ${sold ? "line-through" : ""}`}
+      >
         <span className="mr-1.5">{ROMAN[n]}.</span>
         {symbol}
       </p>
-      <p className="tabular mt-2 text-[16px] font-semibold text-loss">{sold ? "Sold, loss booked" : fmtUsd(bag.unrealizedUsd, true)}</p>
+      <p className="tabular mt-2 text-[16px] font-semibold text-loss">
+        {sold ? "Sold, loss booked" : fmtUsd(bag.unrealizedUsd, true)}
+      </p>
     </li>
   );
 }
@@ -489,8 +642,12 @@ function Money({ value, className }: { value: number; className?: string }) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const from = shown.current, to = value, t0 = performance.now();
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const from = shown.current,
+      to = value,
+      t0 = performance.now();
+    const reduce = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     let raf = 0;
     const step = (now: number) => {
       const u = reduce ? 1 : Math.min(1, (now - t0) / 1400);
@@ -543,15 +700,25 @@ function ResultsSheet({
   return (
     <div className="pt-4 min-[900px]:pt-[7svh]">
       {report.source === "sample" && (
-        <p className="fade mb-9 max-w-[720px] rounded-[14px] bg-card px-5 py-4 text-[15px] leading-relaxed text-ink/85" style={d(0)}>
-          <strong className="text-loss">Sample data.</strong> No CoinGecko key is set yet, so these trades and prices are made up to
-          show how Harvest works. They aren&apos;t this wallet&apos;s real activity.
+        <p
+          className="fade mb-9 max-w-[720px] rounded-[14px] bg-card px-5 py-4 text-[15px] leading-relaxed text-ink/85"
+          style={d(0)}
+        >
+          <strong className="text-loss">Sample data.</strong> No CoinGecko key
+          is set yet, so these trades and prices are made up to show how Harvest
+          works. They aren&apos;t this wallet&apos;s real activity.
         </p>
       )}
-      <p className="rise text-[18px] font-medium text-ink/70 md:text-[22px]" style={d(0.05)}>
+      <p
+        className="rise text-[18px] font-medium text-ink/70 md:text-[22px]"
+        style={d(0.05)}
+      >
         Your {report.year} so far
       </p>
-      <p className="rise figure tabular mt-1 text-[clamp(58px,7.6vw,136px)] leading-[1.02]" style={d(0.12)}>
+      <p
+        className="rise figure tabular mt-1 text-[clamp(58px,7.6vw,136px)] leading-[1.02]"
+        style={d(0.12)}
+      >
         <Money value={s.netRealizedUsd} />
       </p>
       <dl className="mt-8 grid max-w-[840px] grid-cols-3 gap-2 sm:gap-3">
@@ -565,19 +732,37 @@ function ResultsSheet({
             className={`rise rounded-[18px] bg-card px-3 py-4 sm:px-5 sm:py-5 ${accent ? "border-2 border-loss" : "border-2 border-transparent"}`}
             style={d(0.25 + i * 0.08)}
           >
-            <dt className={`text-[13px] font-medium sm:text-[16px] ${accent ? "text-loss" : "text-ink/65"}`}>{label}</dt>
-            <dd className="tabular mt-2 text-[16px] leading-none font-bold sm:text-[24px] xl:text-[30px]">{value}</dd>
+            <dt
+              className={`text-[13px] font-medium sm:text-[16px] ${accent ? "text-loss" : "text-ink/65"}`}
+            >
+              {label}
+            </dt>
+            <dd className="tabular mt-2 text-[16px] leading-none font-bold sm:text-[24px] xl:text-[30px]">
+              {value}
+            </dd>
           </div>
         ))}
       </dl>
-      <p className="rise mt-4 max-w-[840px] text-[15px] text-ink/60" style={d(0.45)}>
-        {s.trades} trades in {s.tokensTraded} tokens. After pruning is your net if you sell every losing bag before Dec 31.
+      <p
+        className="rise mt-4 max-w-[840px] text-[15px] text-ink/60"
+        style={d(0.45)}
+      >
+        {s.trades} trades in {s.tokensTraded} tokens. After pruning is your net
+        if you sell every losing bag before Dec 31.
       </p>
 
-      <h2 className="rise display mt-14 text-[42px] leading-none md:text-[56px]" style={d(0.55)}>
-        {left.length === 0 ? "Nothing to prune" : `${left.length} ${left.length === 1 ? "bag" : "bags"} to prune`}
+      <h2
+        className="rise display mt-14 text-[42px] leading-none md:text-[56px]"
+        style={d(0.55)}
+      >
+        {left.length === 0
+          ? "Nothing to prune"
+          : `${left.length} ${left.length === 1 ? "bag" : "bags"} to prune`}
       </h2>
-      <p className="rise mt-4 max-w-[720px] text-[18px] leading-relaxed text-ink/75" style={d(0.6)}>
+      <p
+        className="rise mt-4 max-w-[720px] text-[18px] leading-relaxed text-ink/75"
+        style={d(0.6)}
+      >
         {left.length === 0
           ? "Every bag you still hold is worth more than you paid."
           : `Sell before Dec 31 to book ${fmtUsd(
@@ -588,7 +773,10 @@ function ResultsSheet({
       </p>
 
       {bags.length > 0 && (
-        <ol className="rise mt-7 max-w-[840px] border-b border-ink/15" style={d(0.7)}>
+        <ol
+          className="rise mt-7 max-w-[840px] border-b border-ink/15"
+          style={d(0.7)}
+        >
           {bags.map((b, r) => {
             const isSold = sold.includes(b.token);
             return (
@@ -601,15 +789,21 @@ function ResultsSheet({
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-loss text-[13px] font-semibold text-loss">
                   {ROMAN[r] ?? r + 1}
                 </span>
-                <span className={`min-w-0 flex-1 truncate text-[19px] font-bold sm:text-[22px] ${isSold ? "line-through opacity-50" : ""}`}>
+                <span
+                  className={`min-w-0 flex-1 truncate text-[19px] font-bold sm:text-[22px] ${isSold ? "line-through opacity-50" : ""}`}
+                >
                   {sym(b.token)}
                   {longTail(b.token) && <LongTail />}
                 </span>
-                <span className={`tabular text-[18px] font-semibold text-loss sm:text-[22px] ${isSold ? "opacity-50" : ""}`}>
+                <span
+                  className={`tabular text-[18px] font-semibold text-loss sm:text-[22px] ${isSold ? "opacity-50" : ""}`}
+                >
                   {fmtUsd(b.unrealizedUsd, true)}
                 </span>
                 {isSold ? (
-                  <span className="pill h-10 w-[92px] bg-card text-[15px] text-ink/70">Sold</span>
+                  <span className="pill h-10 w-[92px] bg-card text-[15px] text-ink/70">
+                    Sold
+                  </span>
                 ) : (
                   <button
                     onClick={() => onSell(b)}
@@ -626,10 +820,14 @@ function ResultsSheet({
         </ol>
       )}
 
-      <div className="rise mt-8 max-w-[720px] space-y-2 text-[15px] leading-relaxed text-ink/60" style={d(0.8)}>
+      <div
+        className="rise mt-8 max-w-[720px] space-y-2 text-[15px] leading-relaxed text-ink/60"
+        style={d(0.8)}
+      >
         {s.longTailTokens > 0 && (
           <p>
-            {s.longTailTokens} of the {s.tokensTraded} tokens you traded are long-tail coins CoinGecko prices from onchain pools.
+            {s.longTailTokens} of the {s.tokensTraded} tokens you traded are
+            long-tail coins CoinGecko prices from onchain pools.
           </p>
         )}
         {report.warnings.map((w) => (
@@ -638,10 +836,16 @@ function ResultsSheet({
       </div>
 
       <div className="rise mt-9 flex flex-wrap gap-3" style={d(0.9)}>
-        <button onClick={onCsv} className="pill h-12 bg-ink px-6 text-[16px] text-paper hover:bg-loss">
+        <button
+          onClick={onCsv}
+          className="pill h-12 bg-ink px-6 text-[16px] text-paper hover:bg-loss"
+        >
           Download CSV
         </button>
-        <button onClick={onAnother} className="pill h-12 border border-ink/35 px-6 text-[16px] hover:border-ink">
+        <button
+          onClick={onAnother}
+          className="pill h-12 border border-ink/35 px-6 text-[16px] hover:border-ink"
+        >
           Check another wallet
         </button>
       </div>
@@ -676,11 +880,23 @@ function Record({
   );
   return (
     <section className="relative z-10 mt-10 border-t border-ink/15 pt-14">
-      <h2 className="display text-[42px] leading-none md:text-[56px]">The full record</h2>
+      <h2 className="display text-[42px] leading-none md:text-[56px]">
+        The full record
+      </h2>
 
-      <h3 className="mt-10 text-[22px] font-bold">Losing bags you still hold</h3>
+      <h3 className="mt-10 text-[22px] font-bold">
+        Losing bags you still hold
+      </h3>
       <Table
-        head={["Token", "Amount", "Paid", "Worth now", "Unrealized", "Pool liquidity", ...(canSell ? [""] : [])]}
+        head={[
+          "Token",
+          "Amount",
+          "Paid",
+          "Worth now",
+          "Unrealized",
+          "Pool liquidity",
+          ...(canSell ? [""] : []),
+        ]}
         empty="No open positions below cost."
         rows={bags.map((p) => [
           tokenCell(p.token),
@@ -698,7 +914,11 @@ function Record({
                     Sold
                   </span>
                 ) : (
-                  <button key="s" onClick={() => onSell(p)} className="pill h-9 bg-ink px-5 text-[14px] text-paper hover:bg-loss">
+                  <button
+                    key="s"
+                    onClick={() => onSell(p)}
+                    className="pill h-9 bg-ink px-5 text-[14px] text-paper hover:bg-loss"
+                  >
                     Sell
                   </button>
                 ),
@@ -709,12 +929,23 @@ function Record({
 
       <div className="mt-14 flex flex-wrap items-center justify-between gap-4">
         <h3 className="text-[22px] font-bold">Sold in {report.year}</h3>
-        <button onClick={onCsv} className="pill h-11 border border-ink/35 px-5 text-[15px] hover:border-ink">
+        <button
+          onClick={onCsv}
+          className="pill h-11 border border-ink/35 px-5 text-[15px] hover:border-ink"
+        >
           Download CSV
         </button>
       </div>
       <Table
-        head={["Date sold", "Token", "Amount", "Proceeds", "Cost", "Gain / loss", "Held"]}
+        head={[
+          "Date sold",
+          "Token",
+          "Amount",
+          "Proceeds",
+          "Cost",
+          "Gain / loss",
+          "Held",
+        ]}
         empty="No sales this year."
         rows={report.disposals.map((d) => [
           <span key="d" className="whitespace-nowrap text-ink/75">
@@ -730,7 +961,10 @@ function Record({
           ) : (
             fmtUsd(d.costUsd)
           ),
-          <span key="g" className={`font-semibold ${d.gainUsd !== null && d.gainUsd > 0 ? "text-gain" : tone(d.gainUsd)}`}>
+          <span
+            key="g"
+            className={`font-semibold ${d.gainUsd !== null && d.gainUsd > 0 ? "text-gain" : tone(d.gainUsd)}`}
+          >
             {fmtUsd(d.gainUsd, true)}
             {d.unmatchedAmount > 0 && d.costUsd !== null ? " *" : ""}
           </span>,
@@ -741,15 +975,27 @@ function Record({
   );
 }
 
-function Table({ head, rows, empty }: { head: string[]; rows: React.ReactNode[][]; empty: string }) {
-  if (rows.length === 0) return <p className="mt-4 text-[16px] text-ink/60">{empty}</p>;
+function Table({
+  head,
+  rows,
+  empty,
+}: {
+  head: string[];
+  rows: React.ReactNode[][];
+  empty: string;
+}) {
+  if (rows.length === 0)
+    return <p className="mt-4 text-[16px] text-ink/60">{empty}</p>;
   return (
     <div className="mt-5 overflow-x-auto rounded-[18px] bg-card px-5">
       <table className="tabular w-full min-w-[720px] text-[15px]">
         <thead>
           <tr className="border-b border-ink/15 text-left">
             {head.map((h, i) => (
-              <th key={h || i} className={`py-4 pr-5 text-[13px] font-semibold text-ink/55 ${i > 1 ? "text-right" : ""}`}>
+              <th
+                key={h || i}
+                className={`py-4 pr-5 text-[13px] font-semibold text-ink/55 ${i > 1 ? "text-right" : ""}`}
+              >
                 {h}
               </th>
             ))}
@@ -759,7 +1005,10 @@ function Table({ head, rows, empty }: { head: string[]; rows: React.ReactNode[][
           {rows.map((r, i) => (
             <tr key={i} className="border-b border-ink/10 last:border-b-0">
               {r.map((c, j) => (
-                <td key={j} className={`py-3.5 pr-5 ${j > 1 ? "text-right" : ""}`}>
+                <td
+                  key={j}
+                  className={`py-3.5 pr-5 ${j > 1 ? "text-right" : ""}`}
+                >
                   {c}
                 </td>
               ))}
