@@ -37,14 +37,6 @@ function useWide() {
   return useSyncExternalStore(subscribeWide, () => window.matchMedia("(min-width: 900px)").matches, () => true);
 }
 
-// phone hero drafts, picked with ?hero=a or ?hero=b while the layout is being chosen
-type PhoneHero = "a" | "b" | null;
-const subscribeNone = () => () => {};
-function useHeroDraft(): PhoneHero {
-  const v = useSyncExternalStore(subscribeNone, () => new URLSearchParams(window.location.search).get("hero"), () => null);
-  return v === "a" || v === "b" ? v : null;
-}
-
 export default function Home() {
   const [wallet, setWallet] = useState("");
   const [report, setReport] = useState<Report | null>(null);
@@ -57,7 +49,6 @@ export default function Home() {
   const { publicKey, wallet: walletAdapter } = useWallet();
   const connected = publicKey?.toBase58() ?? null;
   const wide = useWide();
-  const heroDraft = useHeroDraft();
 
   useEffect(() => {
     const t = setTimeout(() => setIntroDone(true), 3600);
@@ -161,8 +152,9 @@ export default function Home() {
   }, []);
 
   const results = !!report;
-  const phoneHero: PhoneHero = !wide && !report ? heroDraft : null;
-  const layout = phoneHero === "a" ? { center: 0.5, width: 1 } : phoneHero === "b" ? { center: 0.4, width: 1 } : !wide ? { center: 0.5, width: 0.86 } : results ? { center: 0.32, width: 0.52 } : { center: 0.5, width: 0.82 };
+  // phones get an editorial landing: headline on top, the fern cropped at the right edge behind it
+  const phoneHero = !wide && !report;
+  const layout = phoneHero ? { center: 0.4, width: 1 } : !wide ? { center: 0.5, width: 0.86 } : results ? { center: 0.32, width: 0.52 } : { center: 0.5, width: 0.82 };
   const INK = "#efeadb";
 
   return (
@@ -193,11 +185,9 @@ export default function Home() {
           <div
             ref={stageRef}
             className={
-              phoneHero === "a"
-                ? "absolute inset-x-[-6%] top-[1svh] h-[84svh]"
-                : phoneHero === "b"
-                  ? "absolute top-[20svh] right-[-30%] h-[76svh] w-[96%]"
-                  : "relative order-first h-[54svh] min-[900px]:sticky min-[900px]:top-0 min-[900px]:order-last min-[900px]:h-svh"
+              phoneHero
+                ? "absolute top-[20svh] right-[-30%] h-[76svh] w-[96%]"
+                : "relative order-first h-[54svh] min-[900px]:sticky min-[900px]:top-0 min-[900px]:order-last min-[900px]:h-svh"
             }
           >
             <FernStage
@@ -209,15 +199,12 @@ export default function Home() {
               skipIntro={introDone}
               onFrame={onFrame}
             />
-            {phoneHero === "a" && (
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] bg-linear-to-b from-transparent via-paper/85 to-paper" />
-            )}
             <svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
               {!results && (
                 <>
                   {/* wide: the label sits right and points at a right-hand leaf; phones: left, at a left-hand leaf */}
-                  <line data-leaf={wide || phoneHero === "a" ? 1 : 2} data-label="withered" stroke={INK} strokeWidth={1.5} style={{ opacity: 0 }} />
-                  <circle data-leaf={wide || phoneHero === "a" ? 1 : 2} r={4} fill={INK} style={{ opacity: 0 }} />
+                  <line data-leaf={wide ? 1 : 2} data-label="withered" stroke={INK} strokeWidth={1.5} style={{ opacity: 0 }} />
+                  <circle data-leaf={wide ? 1 : 2} r={4} fill={INK} style={{ opacity: 0 }} />
                 </>
               )}
               {results && wide &&
@@ -232,7 +219,7 @@ export default function Home() {
             {!results && (
               <div
                 data-label="withered"
-                className={`fade absolute ${wide ? "right-2 bottom-[20%] text-right" : phoneHero === "a" ? "top-[12%] right-[6%] text-right" : phoneHero === "b" ? "top-[50%] right-[80%] text-right whitespace-nowrap" : "top-[44%] left-0"}`}
+                className={`fade absolute ${wide ? "right-2 bottom-[20%] text-right" : phoneHero ? "top-[50%] right-[80%] text-right whitespace-nowrap" : "top-[44%] left-0"}`}
                 style={{ ["--d" as string]: "3.3s" }}
               >
                 <p className="font-serif text-[24px] leading-tight font-semibold md:text-[30px]">withered</p>
@@ -267,10 +254,10 @@ export default function Home() {
               ))}
           </div>
 
-          <div className={`relative z-10 pb-12 ${phoneHero === "a" ? "pt-[33svh]" : ""}`}>
+          <div className="relative z-10 pb-12">
             {!report ? (
               <Landing
-                variant={phoneHero}
+                phone={phoneHero}
                 wallet={wallet}
                 setWallet={setWallet}
                 loading={loading}
@@ -353,7 +340,7 @@ function DaysLeft() {
 }
 
 function Landing({
-  variant,
+  phone,
   wallet,
   setWallet,
   loading,
@@ -361,7 +348,7 @@ function Landing({
   onCheck,
   onSample,
 }: {
-  variant: PhoneHero;
+  phone: boolean;
   wallet: string;
   setWallet: (s: string) => void;
   loading: boolean;
@@ -373,7 +360,7 @@ function Landing({
   return (
     <div
       className={`flex h-full flex-col ${
-        variant === "b" ? "min-h-[calc(100svh-96px)] pt-3" : variant === "a" ? "" : "pt-4 min-[900px]:pt-[11svh]"
+        phone ? "min-h-[calc(100svh-96px)] pt-3" : "pt-4 min-[900px]:pt-[11svh]"
       }`}
     >
       <p className="pop pill h-9 self-start bg-loss px-4 text-[15px] text-paper" style={d(0.5)}>
@@ -381,8 +368,8 @@ function Landing({
       </p>
       <h1
         className={`display ${
-          variant ? "mt-5 text-[min(14vw,74px)] leading-[0.93]" : "mt-7 text-[clamp(54px,7.4vw,124px)] leading-[0.98]"
-        } ${variant === "a" ? "drop-shadow-[0_2px_18px_rgba(14,20,16,0.9)]" : ""}`}
+          phone ? "mt-5 text-[min(14vw,74px)] leading-[0.93]" : "mt-7 text-[clamp(54px,7.4vw,124px)] leading-[0.98]"
+        }`}
       >
         <span className="rise block" style={d(0.7)}>
           Prune the
@@ -396,38 +383,34 @@ function Landing({
       </h1>
       <p
         className={`rise ${
-          variant === "b"
+          phone
             ? "mt-6 max-w-[54%] text-[16px] leading-[1.45] text-ink/80"
-            : variant === "a"
-              ? "mt-5 max-w-[440px] text-[17px] leading-[1.5] text-ink/80"
-              : "mt-7 max-w-[560px] text-[19px] leading-[1.5] text-ink/80 md:text-[22px]"
+            : "mt-7 max-w-[560px] text-[19px] leading-[1.5] text-ink/80 md:text-[22px]"
         }`}
         style={d(1.4)}
       >
-        {variant
+        {phone
           ? "Every trade you made this year, priced by CoinGecko, and the losing bags worth selling before Dec 31."
           : "Every trade you made this year, priced by CoinGecko down to the smallest memecoin, and the losing bags worth selling before December 31."}
       </p>
       <div
         className={`rise ${
-          variant === "b"
+          phone
             ? "mt-auto rounded-[24px] border border-ink/15 bg-card/75 p-3 shadow-[0_20px_60px_rgba(0,0,0,0.45)] backdrop-blur-md"
-            : variant === "a"
-              ? "mt-7"
-              : "mt-9"
+            : "mt-9"
         }`}
         style={d(1.7)}
       >
         <form
-          className={`flex max-w-[680px] flex-col gap-3 ${variant ? "" : "sm:flex-row"}`}
+          className={`flex max-w-[680px] flex-col gap-3 ${phone ? "" : "sm:flex-row"}`}
           onSubmit={(e) => {
             e.preventDefault();
             if (wallet.trim()) onCheck(wallet.trim());
           }}
         >
           <input
-            className={`${variant ? "h-14" : "h-16"} min-w-0 ${variant ? "w-full" : "flex-1"} rounded-[14px] border border-ink/25 ${
-              variant === "b" ? "bg-paper/70" : "bg-card"
+            className={`${phone ? "h-14" : "h-16"} min-w-0 ${phone ? "w-full" : "flex-1"} rounded-[14px] border border-ink/25 ${
+              phone ? "bg-paper/70" : "bg-card"
             } px-5 text-[17px] outline-none placeholder:text-ink/45 focus:border-loss`}
             placeholder="Paste a Solana wallet address"
             value={wallet}
@@ -438,7 +421,7 @@ function Landing({
           <button
             type="submit"
             disabled={loading || !wallet.trim()}
-            className={`${variant ? "h-14" : "h-16"} rounded-[14px] bg-loss px-8 text-[17px] font-semibold text-paper transition-colors hover:bg-ink disabled:bg-loss/75 disabled:text-paper/75 disabled:hover:bg-loss/75`}
+            className={`${phone ? "h-14" : "h-16"} rounded-[14px] bg-loss px-8 text-[17px] font-semibold text-paper transition-colors hover:bg-ink disabled:bg-loss/75 disabled:text-paper/75 disabled:hover:bg-loss/75`}
           >
             {loading ? "Reading your year…" : "Check my year"}
           </button>
@@ -447,7 +430,7 @@ function Landing({
           type="button"
           onClick={onSample}
           disabled={loading}
-          className={`text-[17px] font-medium hover:text-loss ${variant === "b" ? "block w-full py-3 text-center" : "mt-6 self-start"}`}
+          className={`text-[17px] font-medium hover:text-loss ${phone ? "block w-full py-3 text-center" : "mt-6 self-start"}`}
         >
           or try a sample wallet <span aria-hidden="true">→</span>
         </button>
