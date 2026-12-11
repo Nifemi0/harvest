@@ -16,7 +16,6 @@ const WalletMultiButton = dynamic(() => import("@solana/wallet-adapter-react-ui"
 const SAMPLE_WALLET = "Harvest1111111111111111111111111111111111111";
 const YEAR = 2026;
 const ROMAN = ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x"];
-const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 
 const fmtUsd = (n: number | null, signed = false) => {
   if (n === null) return "—";
@@ -153,39 +152,37 @@ export default function Home() {
   }, []);
 
   const results = !!report;
-  const layout = !wide ? { center: 0.5, width: 0.86 } : results ? { center: 0.3, width: 0.5 } : { center: 0.5, width: 0.82 };
+  const layout = !wide ? { center: 0.5, width: 0.86 } : results ? { center: 0.32, width: 0.52 } : { center: 0.5, width: 0.82 };
+  const INK = "#efeadb";
 
   return (
     <>
-      <span className="plate-mask" aria-hidden="true" />
-      {["t", "r", "b", "l"].map((s) => (
-        <span key={s} className={`plate-line ${s}`} aria-hidden="true" />
-      ))}
-
-      <main className="relative mx-auto min-h-svh w-full" style={{ padding: "var(--frame)" }}>
-        <header className="relative z-10 flex items-baseline justify-between gap-4 px-5 pt-6 md:px-12 md:pt-9">
-          <div className="flex items-baseline gap-5">
+      <main className="relative mx-auto min-h-svh w-full max-w-[1560px] px-5 md:px-14">
+        <header className="relative z-10 flex items-center justify-between gap-4 pt-6 md:pt-9">
+          <div className="flex min-w-0 items-center gap-4">
             <button
               onClick={() => setReport(null)}
-              className="fade font-serif text-[30px] leading-none font-medium italic md:text-[34px]"
-              style={{ ["--d" as string]: "0.3s" }}
+              className="fade font-serif text-[30px] leading-none font-bold md:text-[36px]"
+              style={{ ["--d" as string]: "0.2s" }}
             >
               Harvest
             </button>
-            <p className="fade hidden text-[11px] opacity-70 sm:block" style={{ ["--d" as string]: "0.5s" }}>
-              {report ? `Specimen ${short(report.wallet)}, collected ${report.year}` : `Plate XII, the year ${YEAR}`}
-            </p>
+            {report && (
+              <span className="fade hidden h-9 items-center rounded-full bg-card px-4 text-[14px] font-medium sm:inline-flex">
+                {short(report.wallet)}
+              </span>
+            )}
           </div>
-          <div className="harvest-wallet fade" style={{ ["--d" as string]: "0.6s" }}>
+          <div className="harvest-wallet fade" style={{ ["--d" as string]: "0.4s" }}>
             <WalletMultiButton>{connected ? undefined : "Connect wallet"}</WalletMultiButton>
           </div>
         </header>
 
-        <section className="relative grid min-h-[calc(100svh-2*var(--frame)-80px)] grid-cols-1 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
+        <section className="relative grid min-h-[calc(100svh-96px)] grid-cols-1 min-[900px]:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
           {/* the fern: right column on wide screens, on top on phones */}
           <div
             ref={stageRef}
-            className="relative order-first h-[56svh] min-[900px]:sticky min-[900px]:top-[var(--frame)] min-[900px]:order-last min-[900px]:h-[calc(100svh-2*var(--frame)-80px)]"
+            className="relative order-first h-[54svh] min-[900px]:sticky min-[900px]:top-0 min-[900px]:order-last min-[900px]:h-svh"
           >
             <FernStage
               className="absolute inset-0"
@@ -200,51 +197,39 @@ export default function Home() {
               {!results && (
                 <>
                   {/* wide: the label sits right and points at a right-hand leaf; phones: left, at a left-hand leaf */}
-                  <line data-leaf={wide ? 1 : 2} data-label="withered" stroke="#151513" strokeWidth={1} style={{ opacity: 0 }} />
-                  <circle data-leaf={wide ? 1 : 2} r={3} fill="#151513" style={{ opacity: 0 }} />
+                  <line data-leaf={wide ? 1 : 2} data-label="withered" stroke={INK} strokeWidth={1.5} style={{ opacity: 0 }} />
+                  <circle data-leaf={wide ? 1 : 2} r={4} fill={INK} style={{ opacity: 0 }} />
                 </>
               )}
               {results && wide &&
                 pinned.map((b, r) => (
                   <g key={b.token}>
-                    <line data-leaf={lossIndex(r)} data-label={`bag-${r}`} stroke="#151513" strokeWidth={1} style={{ opacity: 0 }} />
-                    <circle data-leaf={lossIndex(r)} r={3} fill="#151513" style={{ opacity: 0 }} />
+                    <line data-leaf={lossIndex(r)} data-label={`bag-${r}`} stroke={INK} strokeOpacity={0.75} strokeWidth={1.5} style={{ opacity: 0 }} />
+                    <circle data-leaf={lossIndex(r)} r={4} fill={INK} style={{ opacity: 0 }} />
                   </g>
                 ))}
             </svg>
 
             {!results && (
-              <>
-                <div
-                  data-label="withered"
-                  className={`fade absolute ${wide ? "right-8 bottom-[22%] text-right" : "top-[44%] left-1"}`}
-                  style={{ ["--d" as string]: "3.3s" }}
-                >
-                  <p className="font-serif text-[22px] italic">withered</p>
-                  <p className="text-[10.5px] text-loss">sell before 31 Dec</p>
-                </div>
-                <div
-                  className="stamp absolute bottom-6 left-2 px-5 py-3 text-center min-[900px]:bottom-12 min-[900px]:left-0"
-                  aria-label="Sell before 31 December 2026"
-                >
-                  <p className="text-[13px] font-bold tracking-[0.12em]">SELL BEFORE</p>
-                  <p className="nums font-serif text-[26px] leading-tight font-semibold">31 · XII · {YEAR}</p>
-                </div>
-              </>
+              <div
+                data-label="withered"
+                className={`fade absolute ${wide ? "right-2 bottom-[20%] text-right" : "top-[44%] left-0"}`}
+                style={{ ["--d" as string]: "3.3s" }}
+              >
+                <p className="font-serif text-[24px] leading-tight font-semibold md:text-[30px]">withered</p>
+                <p className="text-[14px] font-medium text-loss md:text-[16px]">sell before 31 Dec</p>
+              </div>
             )}
 
             {results && wide && (
-              <ol className="absolute inset-y-0 right-6 flex w-[36%] flex-col justify-center gap-7 py-10 xl:right-12">
+              <ol className="absolute inset-y-0 right-0 flex w-[30%] flex-col justify-center gap-9 py-10">
                 {pinned.map((b, r) => (
                   <Specimen
                     key={b.token}
                     n={r}
                     bag={b}
                     symbol={sym(b.token)}
-                    longTail={longTail(b.token)}
                     sold={sold.includes(b.token)}
-                    canSell={canSell}
-                    onSell={() => setSelling(b)}
                     onFocus={(on) => setFocus(on ? lossIndex(r) : null)}
                   />
                 ))}
@@ -255,15 +240,15 @@ export default function Home() {
                 <span
                   key={b.token}
                   data-pin={lossIndex(r)}
-                  className="pointer-events-none absolute top-0 left-0 font-serif text-[17px] italic"
+                  className="pointer-events-none absolute top-0 left-0 rounded-full bg-paper/80 px-1.5 text-[15px] font-bold"
                   style={{ opacity: 0 }}
                 >
-                  {ROMAN[r]}.
+                  {ROMAN[r]}
                 </span>
               ))}
           </div>
 
-          <div className="relative z-10 px-5 pb-10 md:px-12">
+          <div className="relative z-10 pb-12">
             {!report ? (
               <Landing
                 wallet={wallet}
@@ -280,13 +265,12 @@ export default function Home() {
               <ResultsSheet
                 report={report}
                 bags={bags}
-                pinned={pinned}
                 sold={sold}
                 canSell={canSell}
-                wide={wide}
                 sym={sym}
                 longTail={longTail}
                 onSell={setSelling}
+                onFocus={(r) => setFocus(r === null || r >= pinned.length ? null : lossIndex(r))}
                 onCsv={downloadCsv}
                 onAnother={() => {
                   setReport(null);
@@ -310,7 +294,7 @@ export default function Home() {
           />
         )}
 
-        <footer className="px-5 pt-6 pb-10 text-[11px] opacity-70 md:px-12">
+        <footer className="pt-10 pb-12 text-[14px] leading-relaxed text-ink/55">
           <p className="max-w-2xl">
             Data by{" "}
             <a className="inklink" href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
@@ -345,7 +329,7 @@ const noSubscribe = () => () => {};
 function DaysLeft() {
   // the reader's own clock decides the count
   const days = useSyncExternalStore(noSubscribe, daysLeft, () => null);
-  return days === null ? <>the last days</> : <>{days} days</>;
+  return days === null ? <>The last days</> : <>{days === 1 ? "1 day" : `${days} days`}</>;
 }
 
 function Landing({
@@ -365,35 +349,35 @@ function Landing({
 }) {
   const d = (s: number) => ({ ["--d" as string]: `${s}s` });
   return (
-    <div className="flex h-full flex-col pt-6 min-[900px]:pt-[9svh]">
-      <h1 className="font-serif text-[clamp(52px,7.4vw,112px)] leading-[0.94] font-normal tracking-[-0.01em]">
+    <div className="flex h-full flex-col pt-4 min-[900px]:pt-[11svh]">
+      <p className="pop pill h-9 self-start bg-loss px-4 text-[15px] text-paper" style={d(0.5)}>
+        <DaysLeft /> left in {YEAR}
+      </p>
+      <h1 className="display mt-7 text-[clamp(54px,7.4vw,124px)] leading-[0.98]">
         <span className="rise block" style={d(0.7)}>
           Prune the
         </span>
         <span className="rise block" style={d(0.86)}>
-          <em className="font-medium text-loss">dead</em> leaves
+          <span className="text-loss">dead</span> leaves
         </span>
         <span className="rise block" style={d(1.02)}>
-          before the
-        </span>
-        <span className="rise block" style={d(1.18)}>
-          <em>year turns.</em>
+          before it ends.
         </span>
       </h1>
-      <p className="rise mt-8 max-w-[460px] text-[13px] leading-[1.7] opacity-75" style={d(1.6)}>
-        Every swap you made in {YEAR}, priced by CoinGecko down to the smallest memecoin. Harvest finds the losing bags worth
-        selling before December 31.
+      <p className="rise mt-7 max-w-[560px] text-[19px] leading-[1.5] text-ink/80 md:text-[22px]" style={d(1.4)}>
+        Every trade you made this year, priced by CoinGecko down to the smallest memecoin, and the losing bags worth selling
+        before December 31.
       </p>
       <form
-        className="rise mt-9 flex max-w-[620px] flex-col gap-3 sm:flex-row sm:items-end sm:gap-5"
-        style={d(1.9)}
+        className="rise mt-9 flex max-w-[680px] flex-col gap-3 sm:flex-row"
+        style={d(1.7)}
         onSubmit={(e) => {
           e.preventDefault();
           if (wallet.trim()) onCheck(wallet.trim());
         }}
       >
         <input
-          className="min-w-0 flex-1 border-b border-ink bg-transparent pt-2 pb-2.5 text-[13px] outline-none placeholder:text-ink/45 focus:border-loss"
+          className="h-16 min-w-0 flex-1 rounded-[14px] border border-ink/25 bg-card px-5 text-[17px] outline-none placeholder:text-ink/45 focus:border-loss"
           placeholder="Paste a Solana wallet address"
           value={wallet}
           onChange={(e) => setWallet(e.target.value)}
@@ -403,64 +387,52 @@ function Landing({
         <button
           type="submit"
           disabled={loading || !wallet.trim()}
-          className="bg-ink px-6 py-3.5 text-[13px] font-semibold text-paper transition-colors hover:bg-loss disabled:opacity-60 disabled:hover:bg-ink"
+          className="h-16 rounded-[14px] bg-loss px-8 text-[17px] font-semibold text-paper transition-colors hover:bg-ink disabled:opacity-50 disabled:hover:bg-loss"
         >
-          {loading ? "Reading the year…" : "Check my year"}
+          {loading ? "Reading your year…" : "Check my year"}
         </button>
       </form>
-      <button type="button" onClick={onSample} disabled={loading} className="rise inklink mt-6 self-start text-[12px]" style={d(2.05)}>
-        or try a sample wallet
+      <button
+        type="button"
+        onClick={onSample}
+        disabled={loading}
+        className="rise mt-6 self-start text-[17px] font-medium hover:text-loss"
+        style={d(1.85)}
+      >
+        or try a sample wallet <span aria-hidden="true">→</span>
       </button>
-      {error && <p className="mt-5 max-w-[620px] border-l-2 border-loss pl-3 text-[12px] text-loss">{error}</p>}
-      <p className="fade mt-auto pt-14 font-serif text-[19px] italic opacity-85" style={d(2.6)}>
-        Fig. 1. <span className="ml-2">Portfolium annuum, as it stands with <DaysLeft /> left in the year.</span>
-      </p>
+      {error && <p className="mt-6 max-w-[680px] rounded-[14px] border border-loss/60 bg-card px-5 py-4 text-[16px] text-loss">{error}</p>}
     </div>
   );
 }
 
+// the label beside a withered leaf, on wide screens
 function Specimen({
   n,
   bag,
   symbol,
-  longTail,
   sold,
-  canSell,
-  onSell,
   onFocus,
 }: {
   n: number;
   bag: OpenPosition;
   symbol: string;
-  longTail: boolean;
   sold: boolean;
-  canSell: boolean;
-  onSell: () => void;
   onFocus: (on: boolean) => void;
 }) {
   return (
     <li
       data-label={`bag-${n}`}
-      className="rise relative"
+      className={`rise relative ${sold ? "opacity-40" : ""}`}
       style={{ ["--d" as string]: `${0.25 + n * 0.09}s` }}
       onPointerEnter={() => onFocus(true)}
       onPointerLeave={() => onFocus(false)}
     >
-      <p className={`font-serif text-[24px] leading-none ${sold ? "line-through decoration-1 opacity-40" : ""}`}>
-        <span className="mr-2">{ROMAN[n]}.</span>
+      <p className={`text-[20px] leading-none font-bold xl:text-[22px] ${sold ? "line-through" : ""}`}>
+        <span className="mr-1.5">{ROMAN[n]}.</span>
         {symbol}
-        {longTail && <LongTail />}
       </p>
-      <p className={`tabular mt-2 text-[10.5px] text-loss ${sold ? "opacity-40" : ""}`}>
-        {fmtUsd(bag.unrealizedUsd, true)} <span className="ml-1">on {fmtUsd(bag.costUsd)} paid</span>
-      </p>
-      {sold ? (
-        <p className="mt-2 text-[10.5px] font-semibold">Sold, loss booked</p>
-      ) : canSell ? (
-        <button onClick={onSell} className="inklink mt-2 text-[11px] font-semibold">
-          Sell
-        </button>
-      ) : null}
+      <p className="tabular mt-2 text-[16px] font-semibold text-loss">{sold ? "Sold, loss booked" : fmtUsd(bag.unrealizedUsd, true)}</p>
     </li>
   );
 }
@@ -468,7 +440,7 @@ function Specimen({
 function LongTail() {
   return (
     <span
-      className="ml-2 inline-block translate-y-[-3px] border border-current px-1 py-px align-middle font-mono text-[9px] tracking-wider uppercase not-italic opacity-70"
+      className="ml-2.5 inline-flex h-6 items-center rounded-full border border-ink/35 px-2.5 align-middle text-[12px] font-medium text-ink/70"
       title="Not listed on CoinGecko's main site; priced from its onchain DEX data"
     >
       long tail
@@ -506,99 +478,121 @@ function Money({ value, className }: { value: number; className?: string }) {
 function ResultsSheet({
   report,
   bags,
-  pinned,
   sold,
   canSell,
-  wide,
   sym,
   longTail,
   onSell,
+  onFocus,
   onCsv,
   onAnother,
 }: {
   report: Report;
   bags: OpenPosition[];
-  pinned: OpenPosition[];
   sold: string[];
   canSell: boolean;
-  wide: boolean;
   sym: (a: string) => string;
   longTail: (a: string) => boolean;
   onSell: (p: OpenPosition) => void;
+  onFocus: (rank: number | null) => void;
   onCsv: () => void;
   onAnother: () => void;
 }) {
   const s = report.summary;
   const d = (x: number) => ({ ["--d" as string]: `${x}s` });
   const left = bags.filter((b) => !sold.includes(b.token));
-  const word = WORDS[left.length] ?? String(left.length);
+  const sellNote = canSell
+    ? "Each sale is a Jupiter swap you approve in your wallet."
+    : report.source === "coingecko"
+      ? "Connect this wallet to sell from here."
+      : "Selling is off on sample data.";
   return (
-    <div className="pt-6 min-[900px]:pt-[7svh]">
+    <div className="pt-4 min-[900px]:pt-[7svh]">
       {report.source === "sample" && (
-        <p className="fade mb-8 max-w-[560px] border-l-2 border-loss pl-3 text-[11.5px] leading-relaxed" style={d(0)}>
-          <strong>Sample data.</strong> No CoinGecko key is configured yet, so these trades, tokens and prices are made up to show
-          how Harvest works. They are not this wallet&apos;s real activity.
+        <p className="fade mb-9 max-w-[720px] rounded-[14px] bg-card px-5 py-4 text-[15px] leading-relaxed text-ink/85" style={d(0)}>
+          <strong className="text-loss">Sample data.</strong> No CoinGecko key is set yet, so these trades and prices are made up to
+          show how Harvest works. They aren&apos;t this wallet&apos;s real activity.
         </p>
       )}
-      <p className="rise font-serif text-[21px] italic opacity-75" style={d(0.05)}>
-        Net, every sale this year
+      <p className="rise text-[18px] font-medium text-ink/70 md:text-[22px]" style={d(0.05)}>
+        Your {report.year} so far
       </p>
-      <p className="rise tabular mt-1 font-serif text-[clamp(56px,7vw,108px)] leading-[1] font-normal" style={d(0.12)}>
+      <p className="rise figure tabular mt-1 text-[clamp(58px,7.6vw,136px)] leading-[1.02]" style={d(0.12)}>
         <Money value={s.netRealizedUsd} />
       </p>
-      <dl className="mt-8 grid max-w-[600px] grid-cols-3 gap-4">
+      <dl className="mt-8 grid max-w-[840px] grid-cols-1 gap-3 sm:grid-cols-3">
         {[
-          ["gains", fmtUsd(s.realizedGainUsd, true), ""],
-          ["losses", fmtUsd(s.realizedLossUsd, true), ""],
-          ["after pruning", fmtUsd(s.netAfterHarvestUsd, true), "text-loss"],
-        ].map(([label, value, cls], i) => (
-          <div key={label} className="rise" style={d(0.25 + i * 0.08)}>
-            <dt className="font-serif text-[18px] italic opacity-70">{label}</dt>
-            <dd className={`tabular mt-2 text-[14px] font-medium sm:text-[16px] ${cls}`}>{value}</dd>
+          ["Gains", fmtUsd(s.realizedGainUsd, true), false],
+          ["Losses", fmtUsd(s.realizedLossUsd, true), false],
+          ["After pruning", fmtUsd(s.netAfterHarvestUsd, true), true],
+        ].map(([label, value, accent], i) => (
+          <div
+            key={label as string}
+            className={`rise rounded-[18px] bg-card px-5 py-5 ${accent ? "border-2 border-loss" : "border-2 border-transparent"}`}
+            style={d(0.25 + i * 0.08)}
+          >
+            <dt className={`text-[16px] font-medium ${accent ? "text-loss" : "text-ink/65"}`}>{label}</dt>
+            <dd className="tabular mt-2 text-[26px] leading-none font-bold xl:text-[30px]">{value}</dd>
           </div>
         ))}
       </dl>
-      <p className="rise mt-2 max-w-[600px] text-[10.5px] opacity-60" style={d(0.45)}>
-        {s.trades} trades in {s.tokensTraded} tokens. &ldquo;After pruning&rdquo; is your net if you sell every losing bag before Dec 31.
+      <p className="rise mt-4 max-w-[840px] text-[15px] text-ink/60" style={d(0.45)}>
+        {s.trades} trades in {s.tokensTraded} tokens. After pruning is your net if you sell every losing bag before Dec 31.
       </p>
 
-      <hr className="rise mt-9 max-w-[600px] border-ink" style={d(0.5)} />
-      <h2 className="rise mt-7 font-serif text-[36px] leading-none md:text-[40px]" style={d(0.55)}>
-        {word} withered {left.length === 1 ? "leaf" : "leaves"}
+      <h2 className="rise display mt-14 text-[42px] leading-none md:text-[56px]" style={d(0.55)}>
+        {left.length === 0 ? "Nothing to prune" : `${left.length} ${left.length === 1 ? "bag" : "bags"} to prune`}
       </h2>
-      <p className="rise mt-3 max-w-[560px] text-[12px] leading-relaxed opacity-80" style={d(0.6)}>
+      <p className="rise mt-4 max-w-[720px] text-[18px] leading-relaxed text-ink/75" style={d(0.6)}>
         {left.length === 0
-          ? "Every bag you still hold is worth more than you paid. Nothing to prune this year."
-          : `Sell ${left.length === 1 ? "it" : "them"} before 31 Dec to book ${fmtUsd(
+          ? "Every bag you still hold is worth more than you paid."
+          : `Sell before Dec 31 to book ${fmtUsd(
               left.reduce((a, b) => a + (b.unrealizedUsd ?? 0), 0),
               true,
-            )} of losses this year.`}{" "}
-        {canSell
-          ? "Each sale is a Jupiter swap you approve in your wallet."
-          : report.source === "coingecko"
-            ? "Connect this wallet to sell from here."
-            : "Selling is turned off on sample data."}
+            )} in losses.`}{" "}
+        {left.length > 0 && sellNote}
       </p>
 
-      {!wide && pinned.length > 0 && (
-        <ol className="mt-7 space-y-5">
-          {pinned.map((b, r) => (
-            <Specimen
-              key={b.token}
-              n={r}
-              bag={b}
-              symbol={sym(b.token)}
-              longTail={longTail(b.token)}
-              sold={sold.includes(b.token)}
-              canSell={canSell}
-              onSell={() => onSell(b)}
-              onFocus={() => {}}
-            />
-          ))}
+      {bags.length > 0 && (
+        <ol className="rise mt-7 max-w-[840px] border-b border-ink/15" style={d(0.7)}>
+          {bags.map((b, r) => {
+            const isSold = sold.includes(b.token);
+            return (
+              <li
+                key={b.token}
+                className="flex items-center gap-3 border-t border-ink/15 py-3.5 sm:gap-4"
+                onPointerEnter={() => onFocus(r)}
+                onPointerLeave={() => onFocus(null)}
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-loss text-[13px] font-semibold text-loss">
+                  {ROMAN[r] ?? r + 1}
+                </span>
+                <span className={`min-w-0 flex-1 truncate text-[19px] font-bold sm:text-[22px] ${isSold ? "line-through opacity-50" : ""}`}>
+                  {sym(b.token)}
+                  {longTail(b.token) && <LongTail />}
+                </span>
+                <span className={`tabular text-[18px] font-semibold text-loss sm:text-[22px] ${isSold ? "opacity-50" : ""}`}>
+                  {fmtUsd(b.unrealizedUsd, true)}
+                </span>
+                {isSold ? (
+                  <span className="pill h-10 w-[92px] bg-card text-[15px] text-ink/70">Sold</span>
+                ) : (
+                  <button
+                    onClick={() => onSell(b)}
+                    disabled={!canSell}
+                    title={canSell ? `Sell ${sym(b.token)}` : sellNote}
+                    className="pill h-10 w-[92px] bg-ink text-[15px] text-paper hover:bg-loss disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-ink"
+                  >
+                    Sell
+                  </button>
+                )}
+              </li>
+            );
+          })}
         </ol>
       )}
 
-      <div className="rise mt-7 max-w-[540px] space-y-2 text-[11px] leading-relaxed opacity-70" style={d(0.7)}>
+      <div className="rise mt-8 max-w-[720px] space-y-2 text-[15px] leading-relaxed text-ink/60" style={d(0.8)}>
         {s.longTailTokens > 0 && (
           <p>
             {s.longTailTokens} of the {s.tokensTraded} tokens you traded are long-tail coins CoinGecko prices from onchain pools.
@@ -609,11 +603,11 @@ function ResultsSheet({
         ))}
       </div>
 
-      <div className="rise mt-9 flex flex-wrap gap-x-8 gap-y-3 text-[12px] font-semibold" style={d(0.8)}>
-        <button onClick={onCsv} className="inklink">
-          Download the full record as CSV
+      <div className="rise mt-9 flex flex-wrap gap-3" style={d(0.9)}>
+        <button onClick={onCsv} className="pill h-12 bg-ink px-6 text-[16px] text-paper hover:bg-loss">
+          Download CSV
         </button>
-        <button onClick={onAnother} className="inklink font-normal">
+        <button onClick={onAnother} className="pill h-12 border border-ink/35 px-6 text-[16px] hover:border-ink">
           Check another wallet
         </button>
       </div>
@@ -641,17 +635,16 @@ function Record({
   onCsv: () => void;
 }) {
   const tokenCell = (addr: string) => (
-    <span className="font-serif text-[17px] whitespace-nowrap">
+    <span className="font-semibold whitespace-nowrap">
       {sym(addr)}
       {longTail(addr) && <LongTail />}
     </span>
   );
   return (
-    <section className="relative z-10 border-t border-ink px-5 pt-10 md:mx-12 md:px-0">
-      <p className="text-[11px] opacity-60">Plate II</p>
-      <h2 className="mt-1 font-serif text-[44px] leading-none md:text-[56px]">The record</h2>
+    <section className="relative z-10 mt-10 border-t border-ink/15 pt-14">
+      <h2 className="display text-[42px] leading-none md:text-[56px]">The full record</h2>
 
-      <h3 className="mt-10 font-serif text-[24px] italic">Every losing bag you still hold</h3>
+      <h3 className="mt-10 text-[22px] font-bold">Losing bags you still hold</h3>
       <Table
         head={["Token", "Amount", "Paid", "Worth now", "Unrealized", "Pool liquidity", ...(canSell ? [""] : [])]}
         empty="No open positions below cost."
@@ -660,18 +653,18 @@ function Record({
           fmtAmt(p.amount),
           fmtUsd(p.costUsd),
           fmtUsd(p.valueUsd),
-          <span key="u" className={tone(p.unrealizedUsd)}>
+          <span key="u" className={`font-semibold ${tone(p.unrealizedUsd)}`}>
             {fmtUsd(p.unrealizedUsd, true)}
           </span>,
           fmtUsd(p.reserveUsd),
           ...(canSell
             ? [
                 sold.includes(p.token) ? (
-                  <span key="s" className="text-[11px] font-semibold">
+                  <span key="s" className="font-semibold text-ink/60">
                     Sold
                   </span>
                 ) : (
-                  <button key="s" onClick={() => onSell(p)} className="inklink text-[11px] font-semibold">
+                  <button key="s" onClick={() => onSell(p)} className="pill h-9 bg-ink px-5 text-[14px] text-paper hover:bg-loss">
                     Sell
                   </button>
                 ),
@@ -680,9 +673,9 @@ function Record({
         ])}
       />
 
-      <div className="mt-12 flex flex-wrap items-baseline justify-between gap-4">
-        <h3 className="font-serif text-[24px] italic">Realized in {report.year}</h3>
-        <button onClick={onCsv} className="inklink text-[12px] font-semibold">
+      <div className="mt-14 flex flex-wrap items-center justify-between gap-4">
+        <h3 className="text-[22px] font-bold">Sold in {report.year}</h3>
+        <button onClick={onCsv} className="pill h-11 border border-ink/35 px-5 text-[15px] hover:border-ink">
           Download CSV
         </button>
       </div>
@@ -690,20 +683,20 @@ function Record({
         head={["Date sold", "Token", "Amount", "Proceeds", "Cost", "Gain / loss", "Held"]}
         empty="No sales this year."
         rows={report.disposals.map((d) => [
-          <span key="d" className="whitespace-nowrap">
+          <span key="d" className="whitespace-nowrap text-ink/75">
             {d.time.slice(0, 10)}
           </span>,
           tokenCell(d.token),
           fmtAmt(d.amount),
           fmtUsd(d.proceedsUsd),
           d.costUsd === null ? (
-            <span key="c" className="italic opacity-60">
+            <span key="c" className="text-ink/50">
               unknown
             </span>
           ) : (
             fmtUsd(d.costUsd)
           ),
-          <span key="g" className={tone(d.gainUsd)}>
+          <span key="g" className={`font-semibold ${d.gainUsd !== null && d.gainUsd > 0 ? "text-gain" : tone(d.gainUsd)}`}>
             {fmtUsd(d.gainUsd, true)}
             {d.unmatchedAmount > 0 && d.costUsd !== null ? " *" : ""}
           </span>,
@@ -715,14 +708,14 @@ function Record({
 }
 
 function Table({ head, rows, empty }: { head: string[]; rows: React.ReactNode[][]; empty: string }) {
-  if (rows.length === 0) return <p className="mt-4 text-[12px] opacity-60">{empty}</p>;
+  if (rows.length === 0) return <p className="mt-4 text-[16px] text-ink/60">{empty}</p>;
   return (
-    <div className="mt-4 overflow-x-auto">
-      <table className="tabular w-full min-w-[640px] text-[12px]">
+    <div className="mt-5 overflow-x-auto rounded-[18px] bg-card px-5">
+      <table className="tabular w-full min-w-[720px] text-[15px]">
         <thead>
-          <tr className="border-b border-ink text-left">
+          <tr className="border-b border-ink/15 text-left">
             {head.map((h, i) => (
-              <th key={h || i} className={`py-2 pr-4 text-[10.5px] font-normal opacity-60 ${i > 1 ? "text-right" : ""}`}>
+              <th key={h || i} className={`py-4 pr-5 text-[13px] font-semibold text-ink/55 ${i > 1 ? "text-right" : ""}`}>
                 {h}
               </th>
             ))}
@@ -730,9 +723,9 @@ function Table({ head, rows, empty }: { head: string[]; rows: React.ReactNode[][
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={i} className="border-b border-ink/15">
+            <tr key={i} className="border-b border-ink/10 last:border-b-0">
               {r.map((c, j) => (
-                <td key={j} className={`py-2.5 pr-4 ${j > 1 ? "text-right" : ""}`}>
+                <td key={j} className={`py-3.5 pr-5 ${j > 1 ? "text-right" : ""}`}>
                   {c}
                 </td>
               ))}

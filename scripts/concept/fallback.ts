@@ -2,9 +2,9 @@
 // Still frames of the frond for browsers without WebGL: one per withered count, cropped to the
 // frond, with each withered leaf's position as a fraction of the image.
 import { createFrond } from "../../src/scene/frond";
-import { witheredLeaves } from "../../src/app/fern-leaves";
+import { FERN_COLORS, witheredLeaves } from "../../src/app/fern-leaves";
 export function render(THREE: any, renderer: any, gl: any, H: number, n: number) {
-  const s = createFrond(THREE, { withered: witheredLeaves(n) });
+  const s = createFrond(THREE, { withered: witheredLeaves(n), colors: FERN_COLORS });
   s.update({ draw: 1, time: 0, pointer: { x: 0, y: 0 }, stir: 0, fall: [] });
   const box = new THREE.Box3().setFromObject(s.group);
   const mid = box.getCenter(new THREE.Vector3());

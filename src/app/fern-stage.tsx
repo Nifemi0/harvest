@@ -30,7 +30,7 @@ type Props = {
   className?: string;
 };
 
-import { MAX_WITHERED, witheredLeaves } from "./fern-leaves";
+import { FERN_COLORS, MAX_WITHERED, witheredLeaves } from "./fern-leaves";
 export { MAX_WITHERED, witheredLeaves };
 
 const INTRO_SECONDS = 3.1;
@@ -161,7 +161,7 @@ function run(
   canvas.style.height = "100%";
   el.appendChild(canvas);
 
-  const frond = createFrond(three, { withered: witheredLeaves(withered) });
+  const frond = createFrond(three, { withered: witheredLeaves(withered), colors: FERN_COLORS });
   const cam = frond.camera;
   // the frond's own extent, measured once fully drawn, for fitting it to the box
   frond.update({ draw: 1 });

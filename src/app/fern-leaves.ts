@@ -7,3 +7,6 @@ export const MAX_WITHERED = 6;
 export function witheredLeaves(n: number) {
   return WITHERED_ORDER.slice(0, Math.max(0, Math.min(n, MAX_WITHERED))).sort((a, b) => a - b);
 }
+
+// the night garden: cream ink on a dark green page, leaves filled a shade lighter than the page
+export const FERN_COLORS = { paper: "#0e1410", fill: "#18251c", ink: "#e8e4d6", loss: "#ff4a1c" };

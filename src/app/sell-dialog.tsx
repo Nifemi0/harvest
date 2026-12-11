@@ -118,21 +118,21 @@ export function SellDialog({
   const warn = quote?.diffPct != null && quote.diffPct < WARN_BELOW_PCT;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/35 p-3 sm:items-center sm:p-4" role="dialog" aria-modal="true">
-      <div className="rise w-full max-w-md border border-ink bg-paper p-6">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-3 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true">
+      <div className="rise w-full max-w-md rounded-[24px] border border-ink/15 bg-card p-7">
         <div className="flex items-start justify-between">
-          <h3 className="font-serif text-[32px] leading-none">
-            Prune <em className="text-loss">{symbol}</em>
+          <h3 className="display text-[36px] leading-none">
+            Prune <span className="text-loss">{symbol}</span>
           </h3>
-          <button onClick={onClose} className="text-[13px] opacity-60 hover:opacity-100" aria-label="Close">
+          <button onClick={onClose} className="pill h-9 border border-ink/30 px-4 text-[14px] hover:border-ink" aria-label="Close">
             ✕
           </button>
         </div>
 
-        {stage === "quoting" && <p className="mt-5 text-[12px] opacity-70">Getting a Jupiter quote and checking it against CoinGecko…</p>}
+        {stage === "quoting" && <p className="mt-5 text-[16px] text-ink/75">Getting a Jupiter quote and checking it against CoinGecko…</p>}
 
         {quote && stage !== "quoting" && (
-          <div className="mt-5 space-y-4 text-[12px] leading-relaxed">
+          <div className="mt-5 space-y-4 text-[15px] leading-relaxed">
             <p>
               Sell <strong>{num(quote.inUnits)} {symbol}</strong> for about{" "}
               <strong>
@@ -140,7 +140,7 @@ export function SellDialog({
               </strong>{" "}
               through Jupiter.
             </p>
-            <dl className="tabular grid grid-cols-2 gap-y-1.5 border-y border-ink py-3">
+            <dl className="tabular grid grid-cols-2 gap-y-2.5 rounded-[14px] bg-paper/60 px-4 py-4">
               <dt className="opacity-60">CoinGecko value</dt>
               <dd className="text-right">{usd(quote.coingeckoValueUsd)}</dd>
               <dt className="opacity-60">Jupiter pays</dt>
@@ -155,30 +155,30 @@ export function SellDialog({
               <dd className="text-right">{quote.slippageBps == null ? "—" : `${(quote.slippageBps / 100).toFixed(2)}%`}</dd>
             </dl>
             {warn && (
-              <p className="border-l-2 border-loss pl-3 text-loss">
+              <p className="rounded-[12px] border border-loss/60 px-4 py-3 text-loss">
                 Jupiter&apos;s route pays {Math.abs(quote.diffPct!).toFixed(1)}% less than CoinGecko&apos;s price for this bag. Thin
                 liquidity is the usual cause. Selling in smaller amounts may get a better price.
               </p>
             )}
-            {quote.note && <p className="italic">{quote.note}</p>}
-            <p className="text-[10.5px] opacity-60">
+            {quote.note && <p className="text-ink/75">{quote.note}</p>}
+            <p className="text-[13px] text-ink/55">
               Your wallet shows the transaction before anything happens. Harvest never holds your keys. Prices: CoinGecko API.
               Quotes expire within a minute.
             </p>
           </div>
         )}
 
-        {error && <p className="mt-4 border-l-2 border-loss pl-3 text-[12px] text-loss">{error}</p>}
+        {error && <p className="mt-4 rounded-[12px] border border-loss/60 px-4 py-3 text-[15px] text-loss">{error}</p>}
 
         {stage === "done" ? (
-          <div className="mt-5 space-y-4 text-[12px]">
-            <p className="font-serif text-[22px] italic">Pruned. The leaf is falling and your numbers are refreshing.</p>
+          <div className="mt-5 space-y-4 text-[15px]">
+            <p className="font-serif text-[26px] font-semibold leading-tight">Pruned. The leaf is falling and your numbers are refreshing.</p>
             {signature && (
               <a className="inklink" href={`https://solscan.io/tx/${signature}`} target="_blank" rel="noreferrer">
                 View transaction on Solscan
               </a>
             )}
-            <button onClick={onClose} className="block w-full border border-ink px-4 py-3 font-semibold hover:bg-ink hover:text-paper">
+            <button onClick={onClose} className="pill block h-12 w-full border border-ink/35 text-[16px] hover:border-ink">
               Close
             </button>
           </div>
@@ -187,14 +187,14 @@ export function SellDialog({
             <button
               onClick={loadQuote}
               disabled={stage === "quoting" || stage === "signing" || stage === "sending"}
-              className="border border-ink px-4 py-3 text-[12px] font-semibold hover:bg-ink hover:text-paper disabled:opacity-40"
+              className="pill h-12 border border-ink/35 px-5 text-[16px] hover:border-ink disabled:opacity-40"
             >
               New quote
             </button>
             <button
               onClick={signAndSell}
               disabled={stage !== "ready" || !quote?.transaction || !signTransaction}
-              className="flex-1 bg-ink px-4 py-3 text-[12px] font-semibold text-paper transition-colors hover:bg-loss disabled:opacity-40 disabled:hover:bg-ink"
+              className="pill h-12 flex-1 bg-loss px-5 text-[16px] text-paper transition-colors hover:bg-ink disabled:opacity-40 disabled:hover:bg-loss"
             >
               {stage === "signing" ? "Approve in your wallet…" : stage === "sending" ? "Sending…" : "Review and sign in wallet"}
             </button>

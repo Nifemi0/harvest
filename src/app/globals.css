@@ -1,35 +1,34 @@
 @import "tailwindcss";
 
+/* the night garden: a dark green page, cream type, vermillion for what's withered */
 :root {
-  --paper: #f3f3ef;
-  --ink: #151513;
+  --paper: #0e1410;
+  --card: #17221b;
+  --ink: #efeadb;
   --loss: #ff4a1c;
-  --gain: #2c5d34;
-  --frame: 30px;
-}
-@media (max-width: 767px) {
-  :root {
-    --frame: 12px;
-  }
+  --gain: #9fd48f;
 }
 
 @theme inline {
   --color-paper: var(--paper);
+  --color-card: var(--card);
   --color-ink: var(--ink);
   --color-loss: var(--loss);
   --color-gain: var(--gain);
-  --font-serif: var(--font-eb-garamond), "Iowan Old Style", Georgia, serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-serif: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 html {
   background: var(--paper);
+  color-scheme: dark;
 }
 body {
   background: var(--paper);
   color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: 14px;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
 }
 ::selection {
   background: var(--loss);
@@ -39,31 +38,20 @@ body {
 .tabular {
   font-variant-numeric: tabular-nums lining-nums;
 }
-.nums {
+/* Fraunces at display sizes: heavy, with the optical size held where it stays sturdy */
+.display {
+  font-family: var(--font-serif);
+  font-weight: 800;
+  font-variation-settings: "opsz" 96;
+  letter-spacing: -0.015em;
+}
+.figure {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-variation-settings: "opsz" 48;
   font-variant-numeric: lining-nums;
+  letter-spacing: -0.02em;
 }
-
-/* the plate frame: a hairline that draws itself, with paper outside it so content scrolls under the edge */
-.plate-mask {
-  position: fixed;
-  inset: var(--frame);
-  box-shadow: 0 0 0 var(--frame) var(--paper);
-  pointer-events: none;
-  z-index: 40;
-}
-.plate-line {
-  position: fixed;
-  background: var(--ink);
-  pointer-events: none;
-  z-index: 41;
-  animation: plate-draw 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-.plate-line.t { top: var(--frame); left: var(--frame); right: var(--frame); height: 1px; transform-origin: left; }
-.plate-line.r { top: var(--frame); bottom: var(--frame); right: var(--frame); width: 1px; transform-origin: top; animation-name: plate-draw-y; }
-.plate-line.b { bottom: var(--frame); left: var(--frame); right: var(--frame); height: 1px; transform-origin: right; }
-.plate-line.l { top: var(--frame); bottom: var(--frame); left: var(--frame); width: 1px; transform-origin: bottom; animation-name: plate-draw-y; }
-@keyframes plate-draw { from { transform: scaleX(0); } }
-@keyframes plate-draw-y { from { transform: scaleY(0); } }
 
 /* type that rises in, staggered with --d */
 .rise {
@@ -81,94 +69,95 @@ body {
   from { opacity: 0; }
 }
 
-/* the herbarium stamp lands once the fern is drawn */
-.stamp {
-  color: var(--loss);
-  border: 3px solid currentColor;
-  outline: 1px solid currentColor;
-  outline-offset: -8px;
-  transform: rotate(-7deg);
-  animation: stamp 0.32s cubic-bezier(0.3, 1.4, 0.5, 1) both;
-  animation-delay: var(--d, 3.2s);
-  mix-blend-mode: multiply;
+/* the days-left tag pops in once the fern is drawn */
+.pop {
+  animation: pop 0.35s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  animation-delay: var(--d, 0s);
 }
-@keyframes stamp {
-  from { opacity: 0; transform: rotate(-7deg) scale(1.5); }
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.85); }
 }
 
-/* a link drawn as underlined mono */
 .inklink {
   text-decoration: underline;
-  text-underline-offset: 4px;
+  text-underline-offset: 5px;
   text-decoration-thickness: 1px;
 }
 .inklink:hover {
   color: var(--loss);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .rise, .fade, .stamp, .plate-line { animation: none; }
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-weight: 600;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
 }
 
-/* wallet button and modal, redrawn in the plate's ink */
+@media (prefers-reduced-motion: reduce) {
+  .rise, .fade, .pop { animation: none; }
+}
+
+/* wallet button and modal, redrawn for the night garden */
 .harvest-wallet .wallet-adapter-button {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-size: 15px;
   font-weight: 600;
-  height: auto;
-  line-height: 1.4;
-  padding: 0;
-  border-radius: 0;
+  height: 44px;
+  line-height: 1;
+  padding: 0 22px;
+  border-radius: 999px;
   color: var(--ink);
   background: transparent;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  border: 1.5px solid rgba(239, 234, 219, 0.45);
 }
 .harvest-wallet .wallet-adapter-button:not([disabled]):hover {
-  background: transparent;
-  color: var(--loss);
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
 }
 .harvest-wallet .wallet-adapter-button-start-icon {
-  width: 16px;
-  height: 16px;
-  margin-right: 8px;
+  width: 18px;
+  height: 18px;
+  margin-right: 10px;
 }
 .harvest-wallet .wallet-adapter-button-start-icon img {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
 }
 .harvest-wallet .wallet-adapter-dropdown-list {
-  background: var(--paper);
-  border: 1px solid var(--ink);
-  border-radius: 0;
-  box-shadow: none;
-  font-family: var(--font-mono);
+  background: var(--card);
+  border: 1px solid rgba(239, 234, 219, 0.2);
+  border-radius: 14px;
+  font-family: var(--font-sans);
 }
 .harvest-wallet .wallet-adapter-dropdown-list-item {
   color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  border-radius: 0;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  border-radius: 10px;
 }
 .harvest-wallet .wallet-adapter-dropdown-list-item:not([disabled]):hover {
   background: var(--ink);
   color: var(--paper);
 }
 .wallet-adapter-modal-wrapper {
-  background: var(--paper) !important;
-  border: 1px solid var(--ink);
-  border-radius: 0 !important;
+  background: var(--card) !important;
+  border: 1px solid rgba(239, 234, 219, 0.18);
+  border-radius: 20px !important;
   box-shadow: none !important;
-  font-family: var(--font-mono) !important;
+  font-family: var(--font-sans) !important;
 }
 .wallet-adapter-modal-title {
   color: var(--ink) !important;
   font-family: var(--font-serif) !important;
-  font-weight: 400 !important;
+  font-weight: 700 !important;
   font-size: 28px !important;
 }
 .wallet-adapter-modal-overlay {
-  background: rgba(21, 21, 19, 0.35) !important;
+  background: rgba(5, 8, 6, 0.7) !important;
 }
 .wallet-adapter-modal-button-close {
   background: transparent !important;
@@ -178,9 +167,9 @@ body {
 }
 .wallet-adapter-modal-list .wallet-adapter-button {
   color: var(--ink) !important;
-  font-family: var(--font-mono) !important;
-  font-size: 13px !important;
-  border-radius: 0 !important;
+  font-family: var(--font-sans) !important;
+  font-size: 16px !important;
+  border-radius: 12px !important;
 }
 .wallet-adapter-modal-list .wallet-adapter-button:not([disabled]):hover {
   background: var(--ink) !important;
@@ -188,15 +177,17 @@ body {
 }
 .wallet-adapter-modal-list-more {
   color: var(--ink) !important;
-  font-family: var(--font-mono) !important;
+  font-family: var(--font-sans) !important;
 }
 .wallet-adapter-modal-list-more svg {
   fill: var(--ink) !important;
 }
 .wallet-adapter-modal-middle-button {
-  background: var(--ink) !important;
-  border-radius: 0 !important;
-  font-family: var(--font-mono) !important;
+  background: var(--loss) !important;
+  color: var(--paper) !important;
+  border-radius: 999px !important;
+  font-family: var(--font-sans) !important;
+  font-weight: 600 !important;
 }
 .wallet-adapter-modal-wrapper p, .wallet-adapter-modal-wrapper h1 {
   color: var(--ink) !important;

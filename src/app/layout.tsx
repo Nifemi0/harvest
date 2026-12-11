@@ -1,16 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { EB_Garamond, Geist_Mono } from "next/font/google";
+import { Fraunces, Inter } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 
-const serif = EB_Garamond({
-  variable: "--font-eb-garamond",
+const display = Fraunces({
+  variable: "--font-fraunces",
   subsets: ["latin"],
-  style: ["normal", "italic"],
+  axes: ["opsz"],
 });
 
-const mono = Geist_Mono({
-  variable: "--font-geist-mono",
+const sans = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
 });
 
@@ -21,12 +21,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f3f3ef",
+  themeColor: "#0e1410",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${serif.variable} ${mono.variable} antialiased`}>
+    <html lang="en" className={`${display.variable} ${sans.variable} antialiased`}>
       <body>
         <Providers>{children}</Providers>
       </body>
