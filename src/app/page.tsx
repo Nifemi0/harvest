@@ -123,7 +123,7 @@ export default function Home() {
     const box = stage.getBoundingClientRect();
     stage.querySelectorAll<SVGLineElement>("line[data-leaf]").forEach((ln) => {
       const p = pts[Number(ln.dataset.leaf)];
-      const label = ln.dataset.label ? stage.querySelector<HTMLElement>(`[data-label="${ln.dataset.label}"]`) : null;
+      const label = ln.dataset.label ? stage.querySelector<HTMLElement>(`[data-label="${ln.dataset.label}"]:not(line)`) : null;
       if (!p || !label) {
         ln.style.opacity = "0";
         return;
