@@ -60,16 +60,6 @@ function useWide() {
   );
 }
 
-// the full landing page sections, behind ?sections=1 while the layout is being shown
-const subscribeNone = () => () => {};
-function useSectionsDraft() {
-  return useSyncExternalStore(
-    subscribeNone,
-    () => new URLSearchParams(window.location.search).get("sections") === "1",
-    () => false,
-  );
-}
-
 export default function Home() {
   const [wallet, setWallet] = useState("");
   const [report, setReport] = useState<Report | null>(null);
@@ -82,7 +72,6 @@ export default function Home() {
   const { publicKey, wallet: walletAdapter } = useWallet();
   const connected = publicKey?.toBase58() ?? null;
   const wide = useWide();
-  const sectionsDraft = useSectionsDraft();
 
   useEffect(() => {
     const t = setTimeout(() => setIntroDone(true), 3600);
@@ -390,7 +379,7 @@ export default function Home() {
           </div>
         </section>
 
-        {!report && sectionsDraft && (
+        {!report && (
           <LandingSections
             daysLeft={<DaysLeft />}
             year={YEAR}
@@ -423,7 +412,7 @@ export default function Home() {
           />
         )}
 
-        {(report || !sectionsDraft) && (
+        {report && (
           <footer className="pt-10 pb-12 text-[14px] leading-relaxed text-ink/55">
             <p className="max-w-2xl">
               Data by{" "}
