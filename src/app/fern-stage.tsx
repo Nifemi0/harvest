@@ -124,7 +124,11 @@ function StillFern({
     const points: StagePoint[] = meta.anchors.map(([ax, ay], i) =>
       fallen.includes(i) ? null : { x: left + ax * iw, y: top + ay * ih },
     );
-    onFrame(points, size);
+    // the labels around the fern can still move (fonts, layout), so keep the leaders on them
+    const send = () => onFrame(points, size);
+    send();
+    const id = window.setInterval(send, 400);
+    return () => window.clearInterval(id);
   }, [onFrame, meta, fallen, left, top, iw, ih, size]);
 
   if (!size.w) return null;

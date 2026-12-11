@@ -120,6 +120,7 @@ export default function Home() {
   const onFrame = useCallback((pts: StagePoint[]) => {
     const stage = stageRef.current;
     if (!stage) return;
+    const box = stage.getBoundingClientRect();
     stage.querySelectorAll<SVGLineElement>("line[data-leaf]").forEach((ln) => {
       const p = pts[Number(ln.dataset.leaf)];
       const label = ln.dataset.label ? stage.querySelector<HTMLElement>(`[data-label="${ln.dataset.label}"]`) : null;
@@ -128,8 +129,10 @@ export default function Home() {
         return;
       }
       ln.style.opacity = "1";
-      ln.setAttribute("x1", String(label.offsetLeft - 14));
-      ln.setAttribute("y1", String(label.offsetTop + 14));
+      // from just left of the label's first line, in the stage's own coordinates
+      const r = label.getBoundingClientRect();
+      ln.setAttribute("x1", String(r.left - box.left - 10));
+      ln.setAttribute("y1", String(r.top - box.top + 16));
       ln.setAttribute("x2", String(p.x));
       ln.setAttribute("y2", String(p.y));
     });
