@@ -11,7 +11,12 @@ type Three = typeof T;
 
 export const FROND_COLORS = { paper: "#f3f3ef", ink: "#151513", faint: "#b9b9b3", loss: "#ff4a1c" };
 
-export type FrondOptions = { pairs?: number; withered?: number[] };
+export type FrondOptions = {
+  pairs?: number;
+  withered?: number[];
+  /** paper is the background; fill is the leaf colour (defaults to the paper) */
+  colors?: Partial<typeof FROND_COLORS> & { fill?: string };
+};
 
 /** What the frond should look like on this frame. Everything is optional and eased by the caller. */
 export type FrondState = {
@@ -47,8 +52,9 @@ const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (v: number) => 1 - Math.pow(1 - clamp(v), 3);
 
 export function createFrond(three: Three, o: FrondOptions = {}) {
+  const C = { fill: o.colors?.paper ?? FROND_COLORS.paper, ...FROND_COLORS, ...o.colors };
   const scene = new three.Scene();
-  scene.background = new three.Color(FROND_COLORS.paper);
+  scene.background = new three.Color(C.paper);
   const group = new three.Group();
   group.rotation.set(0.1, -0.28, -0.06);
   scene.add(group);
@@ -58,9 +64,9 @@ export function createFrond(three: Three, o: FrondOptions = {}) {
     new three.Vector3(0.5, -3.7, 0), new three.Vector3(0.25, -2.2, 0.15), new three.Vector3(0.15, -0.6, 0.3),
     new three.Vector3(-0.2, 0.9, 0.2), new three.Vector3(-0.85, 2.15, -0.05), new three.Vector3(-1.75, 2.8, -0.3),
   ]);
-  const ink = new three.LineBasicMaterial({ color: FROND_COLORS.ink });
+  const ink = new three.LineBasicMaterial({ color: C.ink });
   const paper = new three.MeshBasicMaterial({
-    color: FROND_COLORS.paper, side: three.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+    color: C.fill, side: three.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
   });
 
   // the stalk: two pen strokes side by side, interleaved so the pen draws both at once from the base up
@@ -168,7 +174,7 @@ export function createFrond(three: Three, o: FrondOptions = {}) {
 
   const lossLeaves = leaves.filter((l) => l.loss >= 0).sort((p, q) => p.loss - q.loss);
   const baseRot = group.rotation.clone();
-  const paperC = new three.Color(FROND_COLORS.paper), lossC = new three.Color(FROND_COLORS.loss);
+  const paperC = new three.Color(C.fill), lossC = new three.Color(C.loss);
   const q = new three.Quaternion(), q2 = new three.Quaternion();
 
   /** Sets every leaf for this frame. Cheap enough to call on every animation frame. */
