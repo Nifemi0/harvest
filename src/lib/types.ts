@@ -28,6 +28,8 @@ export interface TokenMeta {
   name: string;
   /** null when CoinGecko has no main-site listing for it: the long tail tax apps struggle to price */
   coingeckoCoinId: string | null;
+  /** token logo from CoinGecko's onchain data; null when it has none */
+  imageUrl?: string | null;
 }
 
 /** One swap, normalized: the wallet gave up `from` and received `to`. */

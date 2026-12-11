@@ -175,7 +175,7 @@ export async function fetchTokenMeta(addresses: string[]): Promise<Record<string
   const out: Record<string, TokenMeta> = {};
   for (const batch of chunks(addresses, 30)) {
     const res = await cg<{
-      data: Array<{ attributes: { address: string; name: string; symbol: string; coingecko_coin_id: string | null } }>;
+      data: Array<{ attributes: { address: string; name: string; symbol: string; coingecko_coin_id: string | null; image_url?: string | null } }>;
     }>(`/onchain/networks/${NETWORK}/tokens/multi/${batch.join(",")}`);
     for (const t of res.data) {
       out[t.attributes.address] = {
@@ -183,6 +183,8 @@ export async function fetchTokenMeta(addresses: string[]): Promise<Record<string
         name: t.attributes.name,
         symbol: t.attributes.symbol,
         coingeckoCoinId: t.attributes.coingecko_coin_id ?? null,
+        // CoinGecko returns "missing.png" when a token has no logo
+        imageUrl: t.attributes.image_url && t.attributes.image_url.startsWith("https://") ? t.attributes.image_url : null,
       };
     }
   }
