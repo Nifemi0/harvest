@@ -129,9 +129,10 @@ export default function Home() {
         return;
       }
       ln.style.opacity = "1";
-      // from just left of the label's first line, in the stage's own coordinates
+      // from beside the label's first line, on the side facing its leaf, in the stage's own coordinates
       const r = label.getBoundingClientRect();
-      ln.setAttribute("x1", String(r.left - box.left - 10));
+      const toRight = p.x > r.right - box.left;
+      ln.setAttribute("x1", String(toRight ? r.right - box.left + 8 : r.left - box.left - 10));
       ln.setAttribute("y1", String(r.top - box.top + 16));
       ln.setAttribute("x2", String(p.x));
       ln.setAttribute("y2", String(p.y));
@@ -198,8 +199,9 @@ export default function Home() {
             <svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
               {!results && (
                 <>
-                  <line data-leaf={2} data-label="withered" stroke="#151513" strokeWidth={1} style={{ opacity: 0 }} />
-                  <circle data-leaf={2} r={3} fill="#151513" style={{ opacity: 0 }} />
+                  {/* wide: the label sits right and points at a right-hand leaf; phones: left, at a left-hand leaf */}
+                  <line data-leaf={wide ? 1 : 2} data-label="withered" stroke="#151513" strokeWidth={1} style={{ opacity: 0 }} />
+                  <circle data-leaf={wide ? 1 : 2} r={3} fill="#151513" style={{ opacity: 0 }} />
                 </>
               )}
               {results && wide &&
@@ -215,7 +217,7 @@ export default function Home() {
               <>
                 <div
                   data-label="withered"
-                  className="fade absolute right-4 bottom-[22%] md:right-8"
+                  className={`fade absolute ${wide ? "right-8 bottom-[22%] text-right" : "top-[44%] left-1"}`}
                   style={{ ["--d" as string]: "3.3s" }}
                 >
                   <p className="font-serif text-[22px] italic">withered</p>
