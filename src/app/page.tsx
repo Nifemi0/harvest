@@ -162,7 +162,7 @@ export default function Home() {
 
   const results = !!report;
   const phoneHero: PhoneHero = !wide && !report ? heroDraft : null;
-  const layout = phoneHero === "a" ? { center: 0.5, width: 1 } : phoneHero === "b" ? { center: 0.36, width: 1 } : !wide ? { center: 0.5, width: 0.86 } : results ? { center: 0.32, width: 0.52 } : { center: 0.5, width: 0.82 };
+  const layout = phoneHero === "a" ? { center: 0.5, width: 1 } : phoneHero === "b" ? { center: 0.4, width: 1 } : !wide ? { center: 0.5, width: 0.86 } : results ? { center: 0.32, width: 0.52 } : { center: 0.5, width: 0.82 };
   const INK = "#efeadb";
 
   return (
@@ -194,9 +194,9 @@ export default function Home() {
             ref={stageRef}
             className={
               phoneHero === "a"
-                ? "absolute inset-x-[-6%] top-[-6svh] h-[94svh]"
+                ? "absolute inset-x-[-6%] top-[1svh] h-[84svh]"
                 : phoneHero === "b"
-                  ? "absolute top-[16svh] right-[-34%] h-[76svh] w-[92%]"
+                  ? "absolute top-[20svh] right-[-30%] h-[76svh] w-[96%]"
                   : "relative order-first h-[54svh] min-[900px]:sticky min-[900px]:top-0 min-[900px]:order-last min-[900px]:h-svh"
             }
           >
@@ -213,11 +213,11 @@ export default function Home() {
               <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] bg-linear-to-b from-transparent via-paper/85 to-paper" />
             )}
             <svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
-              {!results && phoneHero !== "b" && (
+              {!results && (
                 <>
                   {/* wide: the label sits right and points at a right-hand leaf; phones: left, at a left-hand leaf */}
-                  <line data-leaf={wide ? 1 : 2} data-label="withered" stroke={INK} strokeWidth={1.5} style={{ opacity: 0 }} />
-                  <circle data-leaf={wide ? 1 : 2} r={4} fill={INK} style={{ opacity: 0 }} />
+                  <line data-leaf={wide || phoneHero === "a" ? 1 : 2} data-label="withered" stroke={INK} strokeWidth={1.5} style={{ opacity: 0 }} />
+                  <circle data-leaf={wide || phoneHero === "a" ? 1 : 2} r={4} fill={INK} style={{ opacity: 0 }} />
                 </>
               )}
               {results && wide &&
@@ -229,10 +229,10 @@ export default function Home() {
                 ))}
             </svg>
 
-            {!results && phoneHero !== "b" && (
+            {!results && (
               <div
                 data-label="withered"
-                className={`fade absolute ${wide ? "right-2 bottom-[20%] text-right" : phoneHero === "a" ? "top-[24%] left-[8%]" : "top-[44%] left-0"}`}
+                className={`fade absolute ${wide ? "right-2 bottom-[20%] text-right" : phoneHero === "a" ? "top-[12%] right-[6%] text-right" : phoneHero === "b" ? "top-[50%] right-[80%] text-right whitespace-nowrap" : "top-[44%] left-0"}`}
                 style={{ ["--d" as string]: "3.3s" }}
               >
                 <p className="font-serif text-[24px] leading-tight font-semibold md:text-[30px]">withered</p>
@@ -267,7 +267,7 @@ export default function Home() {
               ))}
           </div>
 
-          <div className={`relative z-10 pb-12 ${phoneHero === "a" ? "pt-[44svh]" : ""}`}>
+          <div className={`relative z-10 pb-12 ${phoneHero === "a" ? "pt-[33svh]" : ""}`}>
             {!report ? (
               <Landing
                 variant={phoneHero}
@@ -426,7 +426,7 @@ function Landing({
           }}
         >
           <input
-            className={`${variant ? "h-14" : "h-16"} min-w-0 flex-1 rounded-[14px] border border-ink/25 ${
+            className={`${variant ? "h-14" : "h-16"} min-w-0 ${variant ? "w-full" : "flex-1"} rounded-[14px] border border-ink/25 ${
               variant === "b" ? "bg-paper/70" : "bg-card"
             } px-5 text-[17px] outline-none placeholder:text-ink/45 focus:border-loss`}
             placeholder="Paste a Solana wallet address"
@@ -438,7 +438,7 @@ function Landing({
           <button
             type="submit"
             disabled={loading || !wallet.trim()}
-            className={`${variant ? "h-14" : "h-16"} rounded-[14px] bg-loss px-8 text-[17px] font-semibold text-paper transition-colors hover:bg-ink disabled:opacity-60 disabled:hover:bg-loss`}
+            className={`${variant ? "h-14" : "h-16"} rounded-[14px] bg-loss px-8 text-[17px] font-semibold text-paper transition-colors hover:bg-ink disabled:bg-loss/75 disabled:text-paper/75 disabled:hover:bg-loss/75`}
           >
             {loading ? "Reading your year…" : "Check my year"}
           </button>
