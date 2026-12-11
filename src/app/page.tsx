@@ -520,7 +520,7 @@ function ResultsSheet({
       <p className="rise figure tabular mt-1 text-[clamp(58px,7.6vw,136px)] leading-[1.02]" style={d(0.12)}>
         <Money value={s.netRealizedUsd} />
       </p>
-      <dl className="mt-8 grid max-w-[840px] grid-cols-1 gap-3 sm:grid-cols-3">
+      <dl className="mt-8 grid max-w-[840px] grid-cols-3 gap-2 sm:gap-3">
         {[
           ["Gains", fmtUsd(s.realizedGainUsd, true), false],
           ["Losses", fmtUsd(s.realizedLossUsd, true), false],
@@ -528,11 +528,11 @@ function ResultsSheet({
         ].map(([label, value, accent], i) => (
           <div
             key={label as string}
-            className={`rise rounded-[18px] bg-card px-5 py-5 ${accent ? "border-2 border-loss" : "border-2 border-transparent"}`}
+            className={`rise rounded-[18px] bg-card px-3 py-4 sm:px-5 sm:py-5 ${accent ? "border-2 border-loss" : "border-2 border-transparent"}`}
             style={d(0.25 + i * 0.08)}
           >
-            <dt className={`text-[16px] font-medium ${accent ? "text-loss" : "text-ink/65"}`}>{label}</dt>
-            <dd className="tabular mt-2 text-[26px] leading-none font-bold xl:text-[30px]">{value}</dd>
+            <dt className={`text-[13px] font-medium sm:text-[16px] ${accent ? "text-loss" : "text-ink/65"}`}>{label}</dt>
+            <dd className="tabular mt-2 text-[16px] leading-none font-bold sm:text-[24px] xl:text-[30px]">{value}</dd>
           </div>
         ))}
       </dl>
