@@ -1,25 +1,203 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f7f6f1;
-  --foreground: #1b1d1a;
+  --paper: #f3f3ef;
+  --ink: #151513;
+  --loss: #ff4a1c;
+  --gain: #2c5d34;
+  --frame: 30px;
+}
+@media (max-width: 767px) {
+  :root {
+    --frame: 12px;
+  }
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-harvest: #2f6b3a;
-  --color-loss: #b4432f;
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-loss: var(--loss);
+  --color-gain: var(--gain);
+  --font-serif: var(--font-eb-garamond), "Iowan Old Style", Georgia, serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
+html {
+  background: var(--paper);
+}
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 14px;
+}
+::selection {
+  background: var(--loss);
+  color: var(--paper);
 }
 
 .tabular {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.nums {
+  font-variant-numeric: lining-nums;
+}
+
+/* the plate frame: a hairline that draws itself, with paper outside it so content scrolls under the edge */
+.plate-mask {
+  position: fixed;
+  inset: var(--frame);
+  box-shadow: 0 0 0 var(--frame) var(--paper);
+  pointer-events: none;
+  z-index: 40;
+}
+.plate-line {
+  position: fixed;
+  background: var(--ink);
+  pointer-events: none;
+  z-index: 41;
+  animation: plate-draw 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.plate-line.t { top: var(--frame); left: var(--frame); right: var(--frame); height: 1px; transform-origin: left; }
+.plate-line.r { top: var(--frame); bottom: var(--frame); right: var(--frame); width: 1px; transform-origin: top; animation-name: plate-draw-y; }
+.plate-line.b { bottom: var(--frame); left: var(--frame); right: var(--frame); height: 1px; transform-origin: right; }
+.plate-line.l { top: var(--frame); bottom: var(--frame); left: var(--frame); width: 1px; transform-origin: bottom; animation-name: plate-draw-y; }
+@keyframes plate-draw { from { transform: scaleX(0); } }
+@keyframes plate-draw-y { from { transform: scaleY(0); } }
+
+/* type that rises in, staggered with --d */
+.rise {
+  animation: rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: var(--d, 0s);
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(18px); }
+}
+.fade {
+  animation: fade 0.7s ease both;
+  animation-delay: var(--d, 0s);
+}
+@keyframes fade {
+  from { opacity: 0; }
+}
+
+/* the herbarium stamp lands once the fern is drawn */
+.stamp {
+  color: var(--loss);
+  border: 3px solid currentColor;
+  outline: 1px solid currentColor;
+  outline-offset: -8px;
+  transform: rotate(-7deg);
+  animation: stamp 0.32s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  animation-delay: var(--d, 3.2s);
+  mix-blend-mode: multiply;
+}
+@keyframes stamp {
+  from { opacity: 0; transform: rotate(-7deg) scale(1.5); }
+}
+
+/* a link drawn as underlined mono */
+.inklink {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+.inklink:hover {
+  color: var(--loss);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise, .fade, .stamp, .plate-line { animation: none; }
+}
+
+/* wallet button and modal, redrawn in the plate's ink */
+.harvest-wallet .wallet-adapter-button {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  height: auto;
+  line-height: 1.4;
+  padding: 0;
+  border-radius: 0;
+  color: var(--ink);
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.harvest-wallet .wallet-adapter-button:not([disabled]):hover {
+  background: transparent;
+  color: var(--loss);
+}
+.harvest-wallet .wallet-adapter-button-start-icon {
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+}
+.harvest-wallet .wallet-adapter-button-start-icon img {
+  width: 16px;
+  height: 16px;
+}
+.harvest-wallet .wallet-adapter-dropdown-list {
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  box-shadow: none;
+  font-family: var(--font-mono);
+}
+.harvest-wallet .wallet-adapter-dropdown-list-item {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  border-radius: 0;
+}
+.harvest-wallet .wallet-adapter-dropdown-list-item:not([disabled]):hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.wallet-adapter-modal-wrapper {
+  background: var(--paper) !important;
+  border: 1px solid var(--ink);
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  font-family: var(--font-mono) !important;
+}
+.wallet-adapter-modal-title {
+  color: var(--ink) !important;
+  font-family: var(--font-serif) !important;
+  font-weight: 400 !important;
+  font-size: 28px !important;
+}
+.wallet-adapter-modal-overlay {
+  background: rgba(21, 21, 19, 0.35) !important;
+}
+.wallet-adapter-modal-button-close {
+  background: transparent !important;
+}
+.wallet-adapter-modal-button-close svg {
+  fill: var(--ink) !important;
+}
+.wallet-adapter-modal-list .wallet-adapter-button {
+  color: var(--ink) !important;
+  font-family: var(--font-mono) !important;
+  font-size: 13px !important;
+  border-radius: 0 !important;
+}
+.wallet-adapter-modal-list .wallet-adapter-button:not([disabled]):hover {
+  background: var(--ink) !important;
+  color: var(--paper) !important;
+}
+.wallet-adapter-modal-list-more {
+  color: var(--ink) !important;
+  font-family: var(--font-mono) !important;
+}
+.wallet-adapter-modal-list-more svg {
+  fill: var(--ink) !important;
+}
+.wallet-adapter-modal-middle-button {
+  background: var(--ink) !important;
+  border-radius: 0 !important;
+  font-family: var(--font-mono) !important;
+}
+.wallet-adapter-modal-wrapper p, .wallet-adapter-modal-wrapper h1 {
+  color: var(--ink) !important;
 }

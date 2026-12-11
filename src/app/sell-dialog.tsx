@@ -118,19 +118,21 @@ export function SellDialog({
   const warn = quote?.diffPct != null && quote.diffPct < WARN_BELOW_PCT;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
-      <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/35 p-3 sm:items-center sm:p-4" role="dialog" aria-modal="true">
+      <div className="rise w-full max-w-md border border-ink bg-paper p-6">
         <div className="flex items-start justify-between">
-          <h3 className="text-lg font-semibold">Sell {symbol}</h3>
-          <button onClick={onClose} className="text-zinc-500" aria-label="Close">
+          <h3 className="font-serif text-[32px] leading-none">
+            Prune <em className="text-loss">{symbol}</em>
+          </h3>
+          <button onClick={onClose} className="text-[13px] opacity-60 hover:opacity-100" aria-label="Close">
             ✕
           </button>
         </div>
 
-        {stage === "quoting" && <p className="mt-4 text-sm text-zinc-500">Getting a Jupiter quote and checking it against CoinGecko…</p>}
+        {stage === "quoting" && <p className="mt-5 text-[12px] opacity-70">Getting a Jupiter quote and checking it against CoinGecko…</p>}
 
         {quote && stage !== "quoting" && (
-          <div className="mt-4 space-y-3 text-sm">
+          <div className="mt-5 space-y-4 text-[12px] leading-relaxed">
             <p>
               Sell <strong>{num(quote.inUnits)} {symbol}</strong> for about{" "}
               <strong>
@@ -138,61 +140,61 @@ export function SellDialog({
               </strong>{" "}
               through Jupiter.
             </p>
-            <dl className="tabular grid grid-cols-2 gap-y-1 rounded-lg bg-zinc-50 p-3">
-              <dt className="text-zinc-500">CoinGecko value</dt>
+            <dl className="tabular grid grid-cols-2 gap-y-1.5 border-y border-ink py-3">
+              <dt className="opacity-60">CoinGecko value</dt>
               <dd className="text-right">{usd(quote.coingeckoValueUsd)}</dd>
-              <dt className="text-zinc-500">Jupiter pays</dt>
+              <dt className="opacity-60">Jupiter pays</dt>
               <dd className="text-right">{usd(quote.jupiterValueUsd)}</dd>
-              <dt className="text-zinc-500">Difference</dt>
+              <dt className="opacity-60">Difference</dt>
               <dd className={`text-right font-medium ${warn ? "text-loss" : ""}`}>
                 {quote.diffPct == null ? "—" : `${quote.diffPct >= 0 ? "+" : ""}${quote.diffPct.toFixed(2)}%`}
               </dd>
-              <dt className="text-zinc-500">Price impact</dt>
+              <dt className="opacity-60">Price impact</dt>
               <dd className="text-right">{quote.priceImpactPct == null ? "—" : `${Math.abs(quote.priceImpactPct).toFixed(2)}%`}</dd>
-              <dt className="text-zinc-500">Max slippage</dt>
+              <dt className="opacity-60">Max slippage</dt>
               <dd className="text-right">{quote.slippageBps == null ? "—" : `${(quote.slippageBps / 100).toFixed(2)}%`}</dd>
             </dl>
             {warn && (
-              <p className="rounded-lg bg-red-50 p-3 text-loss">
+              <p className="border-l-2 border-loss pl-3 text-loss">
                 Jupiter&apos;s route pays {Math.abs(quote.diffPct!).toFixed(1)}% less than CoinGecko&apos;s price for this bag. Thin
                 liquidity is the usual cause. Selling in smaller amounts may get a better price.
               </p>
             )}
-            {quote.note && <p className="text-amber-800">{quote.note}</p>}
-            <p className="text-xs text-zinc-500">
+            {quote.note && <p className="italic">{quote.note}</p>}
+            <p className="text-[10.5px] opacity-60">
               Your wallet shows the transaction before anything happens. Harvest never holds your keys. Prices: CoinGecko API.
               Quotes expire within a minute.
             </p>
           </div>
         )}
 
-        {error && <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-loss">{error}</p>}
+        {error && <p className="mt-4 border-l-2 border-loss pl-3 text-[12px] text-loss">{error}</p>}
 
         {stage === "done" ? (
-          <div className="mt-4 space-y-3 text-sm">
-            <p className="font-medium text-harvest">Sold. Your numbers below are refreshing.</p>
+          <div className="mt-5 space-y-4 text-[12px]">
+            <p className="font-serif text-[22px] italic">Pruned. The leaf is falling and your numbers are refreshing.</p>
             {signature && (
-              <a className="underline" href={`https://solscan.io/tx/${signature}`} target="_blank" rel="noreferrer">
+              <a className="inklink" href={`https://solscan.io/tx/${signature}`} target="_blank" rel="noreferrer">
                 View transaction on Solscan
               </a>
             )}
-            <button onClick={onClose} className="block w-full rounded-lg border border-zinc-300 px-4 py-2 font-medium">
+            <button onClick={onClose} className="block w-full border border-ink px-4 py-3 font-semibold hover:bg-ink hover:text-paper">
               Close
             </button>
           </div>
         ) : (
-          <div className="mt-5 flex gap-2">
+          <div className="mt-6 flex gap-3">
             <button
               onClick={loadQuote}
               disabled={stage === "quoting" || stage === "signing" || stage === "sending"}
-              className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium disabled:opacity-50"
+              className="border border-ink px-4 py-3 text-[12px] font-semibold hover:bg-ink hover:text-paper disabled:opacity-40"
             >
               New quote
             </button>
             <button
               onClick={signAndSell}
               disabled={stage !== "ready" || !quote?.transaction || !signTransaction}
-              className="flex-1 rounded-lg bg-harvest px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+              className="flex-1 bg-ink px-4 py-3 text-[12px] font-semibold text-paper transition-colors hover:bg-loss disabled:opacity-40 disabled:hover:bg-ink"
             >
               {stage === "signing" ? "Approve in your wallet…" : stage === "sending" ? "Sending…" : "Review and sign in wallet"}
             </button>
