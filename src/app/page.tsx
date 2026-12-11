@@ -37,6 +37,14 @@ function useWide() {
   return useSyncExternalStore(subscribeWide, () => window.matchMedia("(min-width: 900px)").matches, () => true);
 }
 
+// phone hero drafts, picked with ?hero=a or ?hero=b while the layout is being chosen
+type PhoneHero = "a" | "b" | null;
+const subscribeNone = () => () => {};
+function useHeroDraft(): PhoneHero {
+  const v = useSyncExternalStore(subscribeNone, () => new URLSearchParams(window.location.search).get("hero"), () => null);
+  return v === "a" || v === "b" ? v : null;
+}
+
 export default function Home() {
   const [wallet, setWallet] = useState("");
   const [report, setReport] = useState<Report | null>(null);
@@ -49,6 +57,7 @@ export default function Home() {
   const { publicKey, wallet: walletAdapter } = useWallet();
   const connected = publicKey?.toBase58() ?? null;
   const wide = useWide();
+  const heroDraft = useHeroDraft();
 
   useEffect(() => {
     const t = setTimeout(() => setIntroDone(true), 3600);
@@ -152,12 +161,13 @@ export default function Home() {
   }, []);
 
   const results = !!report;
-  const layout = !wide ? { center: 0.5, width: 0.86 } : results ? { center: 0.32, width: 0.52 } : { center: 0.5, width: 0.82 };
+  const phoneHero: PhoneHero = !wide && !report ? heroDraft : null;
+  const layout = phoneHero === "a" ? { center: 0.5, width: 1 } : phoneHero === "b" ? { center: 0.36, width: 1 } : !wide ? { center: 0.5, width: 0.86 } : results ? { center: 0.32, width: 0.52 } : { center: 0.5, width: 0.82 };
   const INK = "#efeadb";
 
   return (
     <>
-      <main className="relative mx-auto min-h-svh w-full max-w-[1560px] px-5 md:px-14">
+      <main className="relative mx-auto min-h-svh w-full max-w-[1560px] overflow-x-clip px-5 md:px-14">
         <header className="relative z-10 flex items-center justify-between gap-4 pt-6 md:pt-9">
           <div className="flex min-w-0 items-center gap-4">
             <button
@@ -182,7 +192,13 @@ export default function Home() {
           {/* the fern: right column on wide screens, on top on phones */}
           <div
             ref={stageRef}
-            className="relative order-first h-[54svh] min-[900px]:sticky min-[900px]:top-0 min-[900px]:order-last min-[900px]:h-svh"
+            className={
+              phoneHero === "a"
+                ? "absolute inset-x-[-6%] top-[-6svh] h-[94svh]"
+                : phoneHero === "b"
+                  ? "absolute top-[16svh] right-[-34%] h-[76svh] w-[92%]"
+                  : "relative order-first h-[54svh] min-[900px]:sticky min-[900px]:top-0 min-[900px]:order-last min-[900px]:h-svh"
+            }
           >
             <FernStage
               className="absolute inset-0"
@@ -193,8 +209,11 @@ export default function Home() {
               skipIntro={introDone}
               onFrame={onFrame}
             />
+            {phoneHero === "a" && (
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] bg-linear-to-b from-transparent via-paper/85 to-paper" />
+            )}
             <svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
-              {!results && (
+              {!results && phoneHero !== "b" && (
                 <>
                   {/* wide: the label sits right and points at a right-hand leaf; phones: left, at a left-hand leaf */}
                   <line data-leaf={wide ? 1 : 2} data-label="withered" stroke={INK} strokeWidth={1.5} style={{ opacity: 0 }} />
@@ -210,10 +229,10 @@ export default function Home() {
                 ))}
             </svg>
 
-            {!results && (
+            {!results && phoneHero !== "b" && (
               <div
                 data-label="withered"
-                className={`fade absolute ${wide ? "right-2 bottom-[20%] text-right" : "top-[44%] left-0"}`}
+                className={`fade absolute ${wide ? "right-2 bottom-[20%] text-right" : phoneHero === "a" ? "top-[24%] left-[8%]" : "top-[44%] left-0"}`}
                 style={{ ["--d" as string]: "3.3s" }}
               >
                 <p className="font-serif text-[24px] leading-tight font-semibold md:text-[30px]">withered</p>
@@ -248,9 +267,10 @@ export default function Home() {
               ))}
           </div>
 
-          <div className="relative z-10 pb-12">
+          <div className={`relative z-10 pb-12 ${phoneHero === "a" ? "pt-[44svh]" : ""}`}>
             {!report ? (
               <Landing
+                variant={phoneHero}
                 wallet={wallet}
                 setWallet={setWallet}
                 loading={loading}
@@ -333,6 +353,7 @@ function DaysLeft() {
 }
 
 function Landing({
+  variant,
   wallet,
   setWallet,
   loading,
@@ -340,6 +361,7 @@ function Landing({
   onCheck,
   onSample,
 }: {
+  variant: PhoneHero;
   wallet: string;
   setWallet: (s: string) => void;
   loading: boolean;
@@ -349,11 +371,19 @@ function Landing({
 }) {
   const d = (s: number) => ({ ["--d" as string]: `${s}s` });
   return (
-    <div className="flex h-full flex-col pt-4 min-[900px]:pt-[11svh]">
+    <div
+      className={`flex h-full flex-col ${
+        variant === "b" ? "min-h-[calc(100svh-96px)] pt-3" : variant === "a" ? "" : "pt-4 min-[900px]:pt-[11svh]"
+      }`}
+    >
       <p className="pop pill h-9 self-start bg-loss px-4 text-[15px] text-paper" style={d(0.5)}>
         <DaysLeft /> left in {YEAR}
       </p>
-      <h1 className="display mt-7 text-[clamp(54px,7.4vw,124px)] leading-[0.98]">
+      <h1
+        className={`display ${
+          variant ? "mt-5 text-[min(14vw,74px)] leading-[0.93]" : "mt-7 text-[clamp(54px,7.4vw,124px)] leading-[0.98]"
+        } ${variant === "a" ? "drop-shadow-[0_2px_18px_rgba(14,20,16,0.9)]" : ""}`}
+      >
         <span className="rise block" style={d(0.7)}>
           Prune the
         </span>
@@ -364,43 +394,64 @@ function Landing({
           before it ends.
         </span>
       </h1>
-      <p className="rise mt-7 max-w-[560px] text-[19px] leading-[1.5] text-ink/80 md:text-[22px]" style={d(1.4)}>
-        Every trade you made this year, priced by CoinGecko down to the smallest memecoin, and the losing bags worth selling
-        before December 31.
+      <p
+        className={`rise ${
+          variant === "b"
+            ? "mt-6 max-w-[54%] text-[16px] leading-[1.45] text-ink/80"
+            : variant === "a"
+              ? "mt-5 max-w-[440px] text-[17px] leading-[1.5] text-ink/80"
+              : "mt-7 max-w-[560px] text-[19px] leading-[1.5] text-ink/80 md:text-[22px]"
+        }`}
+        style={d(1.4)}
+      >
+        {variant
+          ? "Every trade you made this year, priced by CoinGecko, and the losing bags worth selling before Dec 31."
+          : "Every trade you made this year, priced by CoinGecko down to the smallest memecoin, and the losing bags worth selling before December 31."}
       </p>
-      <form
-        className="rise mt-9 flex max-w-[680px] flex-col gap-3 sm:flex-row"
+      <div
+        className={`rise ${
+          variant === "b"
+            ? "mt-auto rounded-[24px] border border-ink/15 bg-card/75 p-3 shadow-[0_20px_60px_rgba(0,0,0,0.45)] backdrop-blur-md"
+            : variant === "a"
+              ? "mt-7"
+              : "mt-9"
+        }`}
         style={d(1.7)}
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (wallet.trim()) onCheck(wallet.trim());
-        }}
       >
-        <input
-          className="h-16 min-w-0 flex-1 rounded-[14px] border border-ink/25 bg-card px-5 text-[17px] outline-none placeholder:text-ink/45 focus:border-loss"
-          placeholder="Paste a Solana wallet address"
-          value={wallet}
-          onChange={(e) => setWallet(e.target.value)}
-          spellCheck={false}
-          aria-label="Solana wallet address"
-        />
-        <button
-          type="submit"
-          disabled={loading || !wallet.trim()}
-          className="h-16 rounded-[14px] bg-loss px-8 text-[17px] font-semibold text-paper transition-colors hover:bg-ink disabled:opacity-50 disabled:hover:bg-loss"
+        <form
+          className={`flex max-w-[680px] flex-col gap-3 ${variant ? "" : "sm:flex-row"}`}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (wallet.trim()) onCheck(wallet.trim());
+          }}
         >
-          {loading ? "Reading your year…" : "Check my year"}
+          <input
+            className={`${variant ? "h-14" : "h-16"} min-w-0 flex-1 rounded-[14px] border border-ink/25 ${
+              variant === "b" ? "bg-paper/70" : "bg-card"
+            } px-5 text-[17px] outline-none placeholder:text-ink/45 focus:border-loss`}
+            placeholder="Paste a Solana wallet address"
+            value={wallet}
+            onChange={(e) => setWallet(e.target.value)}
+            spellCheck={false}
+            aria-label="Solana wallet address"
+          />
+          <button
+            type="submit"
+            disabled={loading || !wallet.trim()}
+            className={`${variant ? "h-14" : "h-16"} rounded-[14px] bg-loss px-8 text-[17px] font-semibold text-paper transition-colors hover:bg-ink disabled:opacity-60 disabled:hover:bg-loss`}
+          >
+            {loading ? "Reading your year…" : "Check my year"}
+          </button>
+        </form>
+        <button
+          type="button"
+          onClick={onSample}
+          disabled={loading}
+          className={`text-[17px] font-medium hover:text-loss ${variant === "b" ? "block w-full py-3 text-center" : "mt-6 self-start"}`}
+        >
+          or try a sample wallet <span aria-hidden="true">→</span>
         </button>
-      </form>
-      <button
-        type="button"
-        onClick={onSample}
-        disabled={loading}
-        className="rise mt-6 self-start text-[17px] font-medium hover:text-loss"
-        style={d(1.85)}
-      >
-        or try a sample wallet <span aria-hidden="true">→</span>
-      </button>
+      </div>
       {error && <p className="mt-6 max-w-[680px] rounded-[14px] border border-loss/60 bg-card px-5 py-4 text-[16px] text-loss">{error}</p>}
     </div>
   );
