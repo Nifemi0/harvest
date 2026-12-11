@@ -41,10 +41,10 @@ export function LandingSections({ daysLeft, year, onStart, onSample }: Props) {
               key={num}
               className="flex flex-col rounded-[24px] bg-card p-6 md:min-h-[300px] md:p-8"
             >
-              <span className="figure text-[56px] leading-none text-loss md:text-[72px]">
+              <span className="figure text-[44px] leading-none text-loss md:text-[72px]">
                 {num}
               </span>
-              <h3 className="mt-auto pt-10 font-serif text-[24px] leading-tight font-bold md:text-[28px]">
+              <h3 className="mt-auto pt-5 font-serif text-[24px] leading-tight font-bold md:pt-10 md:text-[28px]">
                 {title}
               </h3>
               <p className="mt-3 text-[16px] leading-relaxed text-ink/70 md:text-[17px]">
@@ -189,8 +189,8 @@ export function LandingSections({ daysLeft, year, onStart, onSample }: Props) {
       </section>
 
       <footer className="mt-20 border-t border-ink/15 pt-12 pb-14">
-        <div className="grid gap-10 md:grid-cols-[1.2fr_1fr_1fr_1fr]">
-          <div>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-[1.2fr_1fr_1fr_1fr]">
+          <div className="col-span-2 md:col-span-1">
             <p className="font-serif text-[30px] leading-none font-bold">
               Harvest
             </p>
