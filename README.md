@@ -16,9 +16,10 @@ Built for the CoinGecko x Superteam **Long Tail** hackathon, Consumer Apps track
 
 ## Status
 
-Work in progress (started Dec 10, 2026). Working now: Phantom (or any Wallet Standard wallet) connect or a pasted
-address, gains summary, losing bags from the wallet's real balances, realized-gains table, CSV export, and a
-user-signed Jupiter sell for each losing bag. A built-in sample wallet runs without a key.
+Built solo for the hackathon, Dec 10 to 15, 2026. Working: a landing page with a live 3D fern (a still image where
+WebGL is off), Phantom (or any Wallet Standard wallet) connect or a pasted address, gains summary, losing bags from
+the wallet's real balances, realized-gains table, CSV export, and a user-signed Jupiter sell for each losing bag.
+A built-in sample wallet runs without a key.
 
 ## Run it
 
