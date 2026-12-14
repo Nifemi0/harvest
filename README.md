@@ -14,6 +14,18 @@ Built for the CoinGecko x Superteam **Long Tail** hackathon, Consumer Apps track
 
 > Harvest is information to help you plan. It is not tax advice, and rules differ by country.
 
+**Live app:** https://harvest-nifemi0s-projects.vercel.app (no sign-up; paste any Solana address or try the sample wallet)
+
+## Screenshots
+
+| Landing | A wallet's year |
+| --- | --- |
+| ![Landing page with the fern and wallet box](docs/screenshots/landing.png) | ![Gains summary and losing bags to prune](docs/screenshots/report.png) |
+
+![Losing bags you still hold and every sale in 2026](docs/screenshots/record.png)
+
+Screenshots show the built-in sample wallet, which is labelled as sample data in the app.
+
 ## Status
 
 Built solo for the hackathon, Dec 10 to 15, 2026. Working: a landing page with a live 3D fern (a still image where
