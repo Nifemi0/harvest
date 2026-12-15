@@ -4,7 +4,7 @@
 // and lets it fall.
 //
 // Everything here takes the three namespace as an argument, so the same code
-// runs in the app and in the offline still renderer (scripts/concept).
+// runs in the app and in the offline still renderer (kept locally, not in the repo).
 import type * as T from "three";
 
 type Three = typeof T;
