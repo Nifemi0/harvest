@@ -14,7 +14,7 @@ Built for the CoinGecko x Superteam **Long Tail** hackathon, Consumer Apps track
 
 > Harvest is information to help you plan. It is not tax advice, and rules differ by country.
 
-**Live app:** https://harvest-nifemi0s-projects.vercel.app (no sign-up; paste any Solana address or try the sample wallet)
+**Live app:** https://harvest-solana.vercel.app (no sign-up; paste any Solana address or try the sample wallet)
 
 ## Screenshots
 
